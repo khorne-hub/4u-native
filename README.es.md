@@ -151,6 +151,10 @@ partida se copia a mano.
   controles táctiles, el engranaje también; hazlo otra vez en cualquier lugar para que vuelvan. Arrastrar la cámara,
   mantener un botón o un segundo dedo nunca los ocultan. Activado por defecto: engranaje, **Controles**, **Controles
   táctiles**, **Pulsación larga oculta los controles**
+- **Acomodar el HUD para el táctil:** mientras los controles táctiles están en la pantalla de un teléfono 20:9 o
+  19,5:9, el mapa que el juego dibuja en la pantalla principal va a la izquierda de los botones de arriba a la derecha
+  en vez de quedar debajo. Activado por defecto: engranaje, **Controles**, **Controles táctiles**, **Acomodar el HUD
+  para el táctil**
 - **Deslizar entre botones:** un pulgar que se desliza de un botón a otro deja los dos apretados, como dos dedos (R a A es
   R + A, R a X es R + X, como pide la glaive insecto); al volver al primero, ese solo. Activado por defecto: engranaje,
   **Controles**, **Botones en la pantalla**, **Deslizar entre botones: los dos apretados**
@@ -193,8 +197,11 @@ partida se copia a mano.
 - **Enviar todo a la caja** al terminar una misión, y un **acceso directo en el inicio** con tu propia imagen: mira
   [Opciones](#opciones)
 - **El código del juego creado en el teléfono**, sin PC: mira el [Paso 3](#paso-3-crea-el-código-del-juego)
-- Trucos para **comer y beber más rápido**, y **Comodidades** según los mods QOL de jM5557: mira
-  [Mods y trucos](#mods-y-trucos)
+- **Comodidades** según los mods QOL de jM5557 y el port del MHXX (**Saltar escenas con A**, **Comer y beber más
+  rápido**): mira [Comodidades](#comodidades)
+- Las opciones en línea del MHGU: **Vida de los monstruos** según los cazadores, **Misiones de la Caravana en el
+  Gathering Hall** y **Sincronizar monstruos chicos**: mira
+  [Jugar con otros](#vida-de-los-monstruos-misiones-de-la-caravana-y-monstruos-chicos)
 - Jugando solo, el juego espera mientras las opciones o el editor del diseño están abiertos
 - El juego se pausa cuando sales de la app
 - Si el juego se cierra por un error, una pantalla te avisa y te deja compartir el registro
@@ -426,6 +433,12 @@ por ti.
 - **Efectos:** apagados, no se dibujan los efectos de partículas del juego (golpes, chispas, fuego, alientos, polvo,
   lluvia): más rápido donde hay muchos, pero también desaparecen los efectos que avisan del ataque de un monstruo. Se
   aplica al momento.
+- **Pasto** (debajo de **Efectos**, activado como viene): apagado, no se dibujan los campos de pasto que cubren el suelo
+  en algunos mapas: más rápido ahí en un teléfono débil, y el suelo se ve pelado. Se aplica al momento.
+- **Mipmaps** (activado como viene): las texturas lejanas se dibujan con las copias más pequeñas que el juego trae de ellas,
+  con los filtros y el nivel de detalle del propio juego, como las dibuja la consola, así el suelo, las paredes y el pasto
+  lejanos no titilan al mover la cámara. Apagado: cada textura a su tamaño completo, como antes. Usa un poco más de
+  memoria. Se aplica al momento.
 - **Contador de FPS** (engranaje, **Gráficos y audio**, **Pantalla y HUD**): los cuadros por segundo y la temperatura del
   teléfono arriba de la pantalla; el editor del diseño lo mueve.
 - **Borrar la caché de shaders** (engranaje, **Gráficos y audio**, **Avanzado**): el próximo inicio borra los shaders que
@@ -564,10 +577,9 @@ acuerdo. Un truco que escribe en el código del juego no hace nada por sí solo 
 antemano: selecciónalo y elige **Hacer un mod de código**, activa ese mod en **Mods** y vuelve a crear tu librería de código con
 él activado (paso 3).
 
-**Comer y beber más rápido:** la app trae dos trucos, apagados, al final de la lista, como el port del MHGU. **Comer rapido
-siempre (beber x1.7, carne x1.8)** da el efecto de la habilidad Comer rápido sin tenerla; **Beber muy rapido (x2.5)** bebe
-todavía más rápido (la carne x1.8). Usa uno de los dos. Aceleran la animación, pero no dejan caminar mientras bebes. Al
-apagarlos, el efecto dura hasta la próxima misión.
+**Comer y beber más rápido** es una comodidad desde la 1.0.2.6 ([Comodidades](#comodidades)). Los dos trucos que las
+versiones anteriores ponían para eso al final de la lista se sacan de tus trucos, y si uno estaba activado, la comodidad
+queda activada igual.
 
 ### Packs de texturas HD
 
@@ -610,6 +622,14 @@ funcionan en el acto:
 - **B cancela el afilado:** B mientras afilas rueda y deja de afilar.
 - **Recompensas sin tiempo:** la pantalla de recompensas no tiene cuenta regresiva.
 
+Y dos más, como en el port del MHXX:
+
+- **Saltar escenas con A:** mientras se ve una escena del juego (de la historia, o al llegar a un lugar nuevo), A muestra
+  el resto en un momento; todo lo que pasa en ella sigue pasando, en orden. Viene activada.
+- **Comer y beber más rápido:** pociones, bebidas y carne tan rápido como con la habilidad Comer rápido, sin tenerla;
+  **Más rápido aún** acelera todavía más las bebidas. Igual no se puede caminar mientras bebes. Viene apagada; al
+  apagarla, se corta en el acto.
+
 La espera después de una misión ya se puede terminar antes: mantén ZL y ZR (engranaje, **Juego**, **Terminar la
 espera**), como hace con A y B el *Skip Quest End Timer* de jM5557.
 
@@ -647,8 +667,9 @@ jugadores, así que nadie escribe una dirección ni abre un puerto en el router.
 Solo juegan juntas copias de la misma región: EE. UU. con EE. UU., Europa con Europa (Monster Hunter 4G no tiene hubs).
 Conviene que todos tengan la misma versión de esta app.
 
-**Servidor de hubs** elige el servidor. El predeterminado, `hunterhubid-gu-hub.duckdns.org`, es el servidor de la comunidad
-que mantienen jugadores de MHGU (no este proyecto); el mismo servidor mantiene aparte los hubs de cada juego y región.
+**Servidor de hubs** elige el servidor. El predeterminado, `meoli.viewdns.net`, es un servidor de la comunidad que mantiene
+Klark231, un jugador (no este proyecto); mantiene aparte los hubs de cada juego y región. (El servidor de la comunidad del
+MHGU, `hunterhubid-gu-hub.duckdns.org`, solo lista los hubs del MHGU.)
 **Otro...** escribe otro (un nombre o una IP, y `:puerto` si no es el 39510) y **Ninguno** apaga los hubs. **Comprobar el
 servidor de hubs** dice si responde, cuánto tarda y cuántos hubs lista. Como cualquier servidor de internet, ve tu dirección
 IP; los demás jugadores no.
@@ -712,6 +733,23 @@ Entra a la sala antes de ir al Gathering Hall. El chat de la sala es el chat **S
 **Lobby** elige otro lobby (**Otro...**) o ninguno (**Ninguno**); los lobbies que escribes y guardas quedan en su lista, el
 último primero (hasta 24), y la **×** a su lado lo quita. La primera vez que juegas en línea, un cartel dice a qué servidor
 se conecta la app: como cualquier servidor de internet, ve tu dirección IP.
+
+### Vida de los monstruos, misiones de la Caravana y monstruos chicos
+
+Tres opciones del MHGU para Android, en el engranaje, **Multijugador**:
+
+- **Vida de los monstruos:** la vida de los monstruos grandes en las misiones del Gathering Hall según la cantidad de
+  cazadores en la misión, un valor para 1, 2, 3 y 4 cazadores (x1.00 es la del juego, como viene). Se aplica desde la
+  próxima misión. En el Gathering Hall de otro se usan los valores de su anfitrión, así todos pelean contra el mismo
+  monstruo (quien juega con Azahar ve la vida del juego).
+- **Misiones de la Caravana en el Gathering Hall** (activado como viene): en el mostrador del Hall, L o R con las tarjetas
+  de misiones a la vista cambia a las misiones de la Caravana (de 1 a 3 estrellas en el mostrador de rango bajo, de 4 a 10
+  en el de rango alto), para jugarlas juntos; L o R otra vez, las del Hall. Una que tu partida no desbloqueó se ve, pero el
+  juego no te deja tomarla. Todos los que se unan necesitan esto activado. La vida de sus monstruos grandes: **Misiones de
+  la Caravana en el Hall** (x2.00 como viene, en la página **Vida de los monstruos**) y después el valor de los cazadores.
+- **Sincronizar monstruos chicos** (activado como viene): en una misión con otros, el primer cazador que llega a una zona
+  mueve sus monstruos chicos y los demás ven los mismos en los mismos lugares (el juego los mueve aparte en cada teléfono).
+  Todos lo necesitan activado.
 
 ### Chat y amigos
 
@@ -956,7 +994,8 @@ El zip trae una carpeta con los archivos del programa y nada del juego:
 - `zigcc.exe` y `builder_tools.zip`: lo que usa el creador del programa para armar el código del juego
 - `code_library_id.txt`: el id del código del juego que necesita esta versión. El `mh4u_code_native.id` de tu carpeta tiene
   que decir lo mismo
-- `cheats`: los trucos opcionales para comer y beber más rápido, que el programa suma a tus trucos, apagados
+- `cheats`: los dos trucos para comer y beber más rápido que las versiones anteriores sumaban a tus trucos; el programa
+  los vuelve a sacar (ahora lo hace la comodidad **Comer y beber más rápido**)
 - `licenses`: el aviso legal y las licencias, también en **F1**, **Créditos y licencias**, **Licencias**
 - `README.txt`: una guía corta
 
@@ -1139,6 +1178,7 @@ Titulares de derechos: abran un issue para ponerse en contacto.
   de zip y Discord Rich Presence) siguen a las del MHGU para PC.
 - El mod de una sola pantalla es de [jM5557](https://github.com/jM5557/mh4u-single-screen-mod), y no es parte de este
   proyecto.
+- Servidor de hubs predeterminado: meoli.viewdns.net, de Klark231.
 - Aportaron al desarrollo:
   - tabarong
   - Klark231

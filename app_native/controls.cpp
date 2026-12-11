@@ -269,6 +269,22 @@ void input_report() {
         const char* nl = std::strchr(p, '\n');
         const int n = nl ? static_cast<int>(nl - p) : static_cast<int>(std::strlen(p));
         std::fprintf(stderr, "%.*s\n", n, p);
+        // (fix1208) a controller in its keyboard mode (GameActivity.inputReport, once a device): the player is told what to do
+        static const char kKeyboardMode[] = "[input] keyboard mode: device ";
+        if (n > static_cast<int>(sizeof kKeyboardMode) && !std::strncmp(p, kKeyboardMode, sizeof kKeyboardMode - 1)) {
+            const char* q1 = static_cast<const char*>(std::memchr(p, '"', n));
+            const char* q2 = q1 ? static_cast<const char*>(std::memchr(q1 + 1, '"', n - (q1 + 1 - p))) : nullptr;
+            const std::string who = q1 && q2 ? std::string(q1 + 1, q2) : std::string();
+            settings_panel_notice((who.empty() ? std::string("Your controller") : who) +
+                                      " sends a keyboard's keys: it is in its keyboard mode, and the game reads only some of "
+                                      "its buttons. Switch it to its controller (Android) mode, often a button held with "
+                                      "another (see its manual), or bind its keys in Controls, Keyboard and mouse, Keybinds.",
+                                  (who.empty() ? std::string("Tu mando") : who) +
+                                      " manda teclas de teclado: está en su modo teclado y el juego lee solo algunos de sus "
+                                      "botones. Pásalo a su modo mando (Android), en muchos un botón mantenido junto con otro "
+                                      "(mira su manual), o asigna sus teclas en Controles, Teclado y ratón, Asignación de teclas.",
+                                  14);
+        }
         p += n + (nl != nullptr);
     }
     if (t) env->ReleaseStringUTFChars(str, t);
@@ -288,6 +304,21 @@ bool name_is_pad(const char* name) {
     for (const char* k : not_pads)
         if (SDL_strcasestr(name, k)) return false;
     return true;
+}
+
+// (fix1208) A "... Consumer Control" device with a controller's sticks and its four face buttons is the controller itself:
+// a GamePadPlus V3 (1949:0402) presents itself so, and its player found no controller in the settings and the touch
+// controls over the game ("is not a controller for the touch controls"). The name decides only for the rest (the media
+// keys of a keyboard or a handheld have no sticks).
+bool counts_as_pad(SDL_Gamepad* g) {
+    const char* name = SDL_GetGamepadName(g);
+    if (name_is_pad(name)) return true;
+    if (!name || !SDL_strcasestr(name, "consumer control")) return false;
+    SDL_Joystick* j = SDL_GetGamepadJoystick(g);
+    return j && SDL_GetNumJoystickAxes(j) >= 2 && SDL_GamepadHasAxis(g, SDL_GAMEPAD_AXIS_LEFTX) &&
+           SDL_GamepadHasAxis(g, SDL_GAMEPAD_AXIS_LEFTY) && SDL_GamepadHasButton(g, SDL_GAMEPAD_BUTTON_SOUTH) &&
+           SDL_GamepadHasButton(g, SDL_GAMEPAD_BUTTON_EAST) && SDL_GamepadHasButton(g, SDL_GAMEPAD_BUTTON_WEST) &&
+           SDL_GamepadHasButton(g, SDL_GAMEPAD_BUTTON_NORTH);
 }
 
 Pad* find_pad(SDL_JoystickID id) {
@@ -329,7 +360,7 @@ void open_pad(SDL_JoystickID id) {
     }
     Pad p;
     p.pad = g, p.id = id, p.opened_ms = SDL_GetTicks();
-    p.real = name_is_pad(SDL_GetGamepadName(g)) || padmap_custom(id);
+    p.real = counts_as_pad(g) || padmap_custom(id);
     g_pads.push_back(p);
     if (!g_active) g_active = id;
     log_pad(id, g_active == id ? "controller in use" : "controller open too (a button pressed on it makes it the one in use)");
@@ -553,6 +584,24 @@ u32 code_bits(int code) {
 bool typing() {
     SDL_Window* w = SDL_GetKeyboardFocus();
     return w && SDL_TextInputActive(w);
+}
+
+// A key in the log (what a controller in its keyboard mode sends, Escape and Enter for B and A; the keybinds): never while
+// the keyboard types into a text (the chat, the settings' fields, the game's own text), and a letter, a digit, a sign or
+// the space bar never by its name, nor counted (fix1208: a log shared openly spelled out what the player wrote in the
+// chat, "App: key S down", one key at a time). The rest (Escape, Enter, the arrows, F1-F12, the modifiers, a controller's
+// keys without a name) by name, as before.
+bool text_key(SDL_Scancode sc) {
+    return (sc >= SDL_SCANCODE_A && sc <= SDL_SCANCODE_0) || (sc >= SDL_SCANCODE_SPACE && sc <= SDL_SCANCODE_SLASH) ||
+           (sc >= SDL_SCANCODE_KP_DIVIDE && sc <= SDL_SCANCODE_KP_PERIOD) || sc == SDL_SCANCODE_NONUSBACKSLASH ||
+           sc == SDL_SCANCODE_KP_EQUALS || sc == SDL_SCANCODE_KP_COMMA || sc == SDL_SCANCODE_KP_EQUALSAS400 ||
+           (sc >= SDL_SCANCODE_INTERNATIONAL1 && sc <= SDL_SCANCODE_LANG9) ||
+           (sc >= SDL_SCANCODE_KP_00 && sc <= SDL_SCANCODE_KP_HEXADECIMAL);
+}
+
+void log_key(SDL_Scancode sc, bool down) {
+    if (typing() || text_key(sc)) return;
+    std::fprintf(stderr, "[Info] App: key %s %s\n", SDL_GetScancodeName(sc), down ? "down" : "up");
 }
 
 u32 keys_held() {
@@ -1069,7 +1118,7 @@ bool controls_event(const SDL_Event& e) {
         return false;
     case SDL_EVENT_GAMEPAD_REMAPPED:  // (the player mapped it, or forgot the map: padmap.cpp)
         if (Pad* p = find_pad(e.gdevice.which)) {
-            p->real = name_is_pad(SDL_GetGamepadName(p->pad)) || padmap_custom(p->id);
+            p->real = counts_as_pad(p->pad) || padmap_custom(p->id);
             log_pad(p->id, "controller's map changed");
             if (any_button(p->pad)) g_remapped = p->id, imgui_pad();
         }
@@ -1166,8 +1215,7 @@ bool controls_event(const SDL_Event& e) {
         return false;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
-        if (!e.key.repeat)
-            std::fprintf(stderr, "[Info] App: key %s %s\n", SDL_GetScancodeName(e.key.scancode), e.key.down ? "down" : "up");
+        if (!e.key.repeat) log_key(e.key.scancode, e.key.down);
         // (Escape with the mouse captured lets it go, and is no B then)
         if (e.key.down && !e.key.repeat && e.key.scancode == SDL_SCANCODE_ESCAPE && g_mouse_captured) {
             mouse_let_go("Escape");

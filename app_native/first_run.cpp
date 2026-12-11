@@ -276,8 +276,9 @@ int gpu_scale_limit() {
 bool adreno_fix_applies() {
     const GpuProbe& p = Probe();
     if (p.name.find("Adreno") == std::string::npos || p.api == 0) return false;
-    // (from 1.1.128 on, the Adreno GPUs seen drawing bands below 3x: the 619's 2023 driver, first_run.h)
-    static const int kBandsFrom128[] = {619};
+    // (from 1.1.128 on, the Adreno GPUs seen drawing bands below 3x: the 619's 2023 driver and the 618's;
+    // the 610's losing the device below 3x, first_run.h)
+    static const int kBandsFrom128[] = {610, 618, 619};
     const int number = NumberAfter(p.name, "adreno");
     const bool bands = std::find(std::begin(kBandsFrom128), std::end(kBandsFrom128), number) != std::end(kBandsFrom128);
     if (p.api >= VK_MAKE_API_VERSION(0, 1, 1, 128) && !(bands && p.api < VK_MAKE_API_VERSION(0, 1, 2, 0))) return false;

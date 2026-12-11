@@ -49,6 +49,31 @@ std::string Describe(const std::string& path) {
     return "";
 }
 
+// Why the game or its update can't be built or played from (the Android app's Dump.unusable, fix1208): encrypted, or cut
+// short (its RomFS or ExeFS past the file's end: a copy that didn't finish; the build went on for hours and the game then
+// stopped as it started). "" when it looks whole and decrypted, or isn't read at all (the folder's checks say that).
+std::string UnusableCopy(const std::string& path, bool es) {
+    std::string error;
+    auto file = mh4n::fs::PositionedFile::Open(path, &error);
+    if (!file) return "";
+    mh4n::fs::dump::Ncch n;
+    if (!mh4n::fs::dump::FindNcch(*file, &n, &error)) return "";
+    const std::string name = mh4n::utf8::PathToUtf8(mh4n::utf8::PathFromUtf8(path).filename());
+    if (!n.no_crypto)
+        return es ? name + " está cifrado. El juego solo lee una copia descifrada, la tuya; el programa no descifra nada."
+                  : name + " is encrypted. The game only reads a decrypted copy of your own; the program decrypts nothing.";
+    const unsigned long long end = std::max(n.base + n.romfs_offset + n.romfs_size, n.base + n.exefs_offset + n.exefs_size);
+    const unsigned long long have = file->Size();
+    if (end > have)
+        return es ? name + " está cortado: tiene " + std::to_string(have >> 20) + " MB de " + std::to_string(end >> 20) +
+                        " MB. La copia no terminó: vuelve a copiarlo entero a la carpeta y elígela de nuevo. Con el archivo "
+                        "cortado, el código se crearía igual y el juego se cerraría al empezar."
+                  : name + " is cut short: " + std::to_string(have >> 20) + " MB of " + std::to_string(end >> 20) +
+                        " MB. The copy didn't finish: copy it whole to the folder again and choose the folder again. With the "
+                        "file cut short, the code would be built anyway and the game would close as it starts.";
+    return "";
+}
+
 std::string Lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
@@ -174,6 +199,14 @@ PcGameFolder pc_look_at_folder(const std::string& folder, bool es) {
         f.problem = say("The 1.3.0 update (.cia, decrypted) is missing, beside the game.",
                         "Falta la actualización 1.3.0 (.cia, descifrada), al lado del juego.");
         return f;
+    }
+    for (const std::string& file : {f.base, f.update}) {  // (encrypted or cut short: said before a build of hours)
+        if (file.empty()) continue;
+        if (std::string why = UnusableCopy(file, es); !why.empty()) {
+            f.problem = why;
+            std::fprintf(stderr, "[app] %s\n", why.c_str());
+            return f;
+        }
     }
     const std::string how = say(" Build the game code on this PC makes it from your own copy.",
                                 " Crear el código del juego en esta PC la hace con tu propia copia.");
@@ -398,6 +431,14 @@ const char* FailureText(const char* stage) {
                  "La herramienta falló al crear el código. Vuelve a intentarlo: sigue desde donde quedó. Si tu antivirus "
                  "borró zig.exe, permite la carpeta builder de MH4U. Si vuelve a fallar, comparte builder_log.txt (junto a "
                  "MH4U.exe).");
+    if (s == "wine")  // (pc_builder.cpp: Zig can't find its own program under Wine)
+        return T("Zig, the builder's compiler, can't run here: under Proton or Wine (a Steam Deck) it can't find its own "
+                 "program. Make the game code on a Windows PC (this program, Build the game code) or on a phone (the Android "
+                 "app), then copy the code library and its .id file into the game folder here.",
+                 "Zig, el compilador del creador, no puede correr aquí: con Proton o Wine (una Steam Deck) no encuentra su "
+                 "propio programa. Crea el código del juego en una PC con Windows (este programa, Crear el código del juego) "
+                 "o en un teléfono (la app de Android), y copia la librería de código y su archivo .id a la carpeta del juego "
+                 "de aquí.");
     if (s == "install")
         return T("The game code couldn't be put in the game folder. Close the game if it is open in another window, check "
                  "the space and the access to the folder, and try again.",

@@ -109,10 +109,19 @@ const char* const DEFAULT_LOBBY = "http://88.198.47.46:5000";
 const char* const LOBBY_LIST[] = {DEFAULT_LOBBY};
 bool lobby_off(const std::string& setting) { return !strcasecmp(setting.c_str(), "off"); }
 std::string lobby_url(const std::string& setting) { return lobby_off(setting) ? "" : setting.empty() ? DEFAULT_LOBBY : setting; }
-// The hub server ([Network] HubServer; mh4n/hubs.h, 1.0.1): empty is this one, the community server MHGU's players run
-// (the same server software lists both games' hubs, each game and region apart), so a later default reaches everyone who
-// kept it; "Off" is none, anything else the one typed. The same short list as the lobby's: the default, Custom..., Off
-const char* const DEFAULT_HUB_SERVER = "hunterhubid-gu-hub.duckdns.org";
+// The hub server ([Network] HubServer; mh4n/hubs.h, 1.0.1): empty is this one, a community server run by players (not by
+// this project) that runs gu-native's server/ and so lists every game's hubs, each game and region apart (the MH Rise and
+// MH4U ports of other developers default to it too), so a later default reaches everyone who kept it; "Off" is none,
+// anything else the one typed. The same short list as the lobby's: the default, Custom..., Off
+const char* const DEFAULT_HUB_SERVER = "meoli.viewdns.net";
+// The community server MHGU's players run (MHGU for Android's default, and this app's before the one above): it lists
+// MHGU's hubs only and answers errVersion to every other game's link protocol (checked 2026-12-05), which the notes say
+// by its name
+const char* const MHGU_HUB_SERVER = "hunterhubid-gu-hub.duckdns.org";
+bool mhgu_hub_server(const std::string& server) {
+    const size_t n = strlen(MHGU_HUB_SERVER);
+    return !strncasecmp(server.c_str(), MHGU_HUB_SERVER, n) && (server.size() == n || server[n] == ':');
+}
 bool hub_server_off(const std::string& setting) { return !strcasecmp(setting.c_str(), "off"); }
 std::string hub_server(const std::string& setting) { return hub_server_off(setting) ? "" : setting.empty() ? DEFAULT_HUB_SERVER : setting; }
 // [Network] PlayWith (Multiplayer > Play online with): this app's hubs, Azahar's and Citra's rooms, or both
@@ -200,11 +209,17 @@ struct Draft {
     std::string kick, target, skip, skip_end, skip_end_hold;
     std::string gather_all;  // (Gameplay, Gathering: a gather gives all the point had left, mh4n gather.cpp, 1.0.1)
     std::string net_sync;    // (Multiplayer: wait for a player who stalls, mh4n netsync_native.h, 1.0.2)
+    // (Multiplayer > Monster health, MHGU's [Monster HP] rows: mh4n port/src/online.cpp; factors as text, "1.00")
+    std::string monster_hp[4], monster_hp_village;
+    std::string sync_small_monsters;  // (MHGU's SyncSmallMonsters, mh4n port/src/online.cpp: on as MHGU's comes)
+    std::string village_in_hub;  // (MHGU's VillageQuestsInHub, mh4n port/src/online.cpp: on as MHGU's comes)
     std::string qol_gather, qol_flex, qol_sharpen, qol_rewards;  // (the Cheats page's comforts: hooks.cpp Qol*)
     std::string rewards_send_all;  // (Gameplay, After a quest: hooks.cpp QolRewardsSendAll, S43)
     std::string dlc_flags;  // (DLC and event quests: the installed DLC in every save, mh4n hooks.cpp DlcFlagsStep, 1.0.1)
     std::string single_screen;  // (S45: one screen, onescreen_rows below)
     std::string effects;  // (effects: the game's particle effects, mh4n hooks.cpp EffectsApply)
+    std::string grass;  // (grass: the maps' grass fields, mh4n hooks.cpp GrassApply / mh3n mh3u_gfx.inc; MHXX's row)
+    std::string event_skip, eat_fast;  // (the comforts MHXX has as rows: mh4n hooks.cpp EventSkipStep, EatFastStep)
     std::string monsters_on_map, damage_numbers;  // (1.0.1, the hunting aids: settings_hunt_aids.inc)
     std::string monster_health_bar;  // (1.0.1: the monsters' health bars, settings_hunt_aids.inc, hunt_bars.cpp)
     std::string quick_items;         // (1.0.1.1: the touch screen's quick items on the main screen, quick_items.cpp)
@@ -217,6 +232,7 @@ struct Draft {
     // [Colour] (colour_filter.h, Graphics & Audio > Colour): every one 0, the screens as the game draws them
     int hue = 0, temperature = 0, tint = 0, brightness = 0, contrast = 0, saturation = 0, gamma = 0;
     bool stats = false, shadows = true, reverb = true;
+    bool mipmaps = true;  // [Graphics] Mipmaps: the textures' own smaller levels for what is far (the renderer's, app_live)
     bool rec_audio = false;  // (1.0.2) [Audio] ScreenRecording: the sound through the phone's usual path (android_main.cpp)
     bool hd_half = false;  // Texture packs > Pack texture size: half ([Graphics] HdPackSize = half; MH4N_HD_SCALE, 1.0.1)
     bool frame_gen = false;  // [Graphics] FrameGen: a made-up picture between each two of the game's (frame_gen.h)
@@ -233,6 +249,7 @@ struct Draft {
     int layout_before = 0;  // (1.0.2) with layout 3 (on the second display): the layout before it, while there is none
     bool haptics = true;
     bool long_press_hide = true;  // [Controls] LongPressHide: a long press on an empty spot hides the touch controls (touch.cpp)
+    bool move_hud = true;  // [Controls] MoveHUD: the HUD for touch, the map clear of the right thumb's buttons (touch.cpp)
     bool lock_on = true;  // [Controls] LockOn: the Lock-on button, a pad's right stick click (touch.cpp)
     bool gyro_aim = false;  // [Controls] GyroAim, GyroSensitivity (tenths: 2..30): the gyro's aim (controls.cpp)
     int gyro_sens = 10;
@@ -304,10 +321,17 @@ Draft defaults() {
     d.kick = "ZR", d.target = "ZL", d.skip = "ZR", d.skip_end = "ZL+ZR", d.skip_end_hold = "1.0";
     d.gather_all = "off";
     d.net_sync = "off";
+    for (std::string& f : d.monster_hp) f = "1.00";  // (the game's health, as MHGU's come)
+    d.monster_hp_village = "2.00";                    // (MHGU's HubHP)
+    d.village_in_hub = "on";
+    d.sync_small_monsters = "on";
     d.qol_gather = d.qol_flex = d.qol_sharpen = d.qol_rewards = "off";
     d.rewards_send_all = "off";
     d.dlc_flags = "on";
     d.effects = "on";
+    d.grass = "on";
+    d.event_skip = "on";  // (as MHXX's and the MHGU port's)
+    d.eat_fast = "off";   // (as the app's eating cheats came, up to 1.0.2.5)
     d.monsters_on_map = d.damage_numbers = "off";  // (the owner's: in the app, off)
     d.monster_health_bar = "off";  // (the same)
     d.quick_items = "off";         // (the owner's: optional, off)
@@ -895,12 +919,20 @@ Draft load() {
     d.qol_gather = game_option_get("qol_hold_gather", f.qol_gather);
     d.gather_all = game_option_get("gather_all", f.gather_all);
     d.net_sync = game_option_get("net_sync", f.net_sync);
+    for (int i = 0; i < 4; ++i)
+        d.monster_hp[i] = game_option_get(("monster_hp_" + std::to_string(i + 1)).c_str(), f.monster_hp[i]);
+    d.monster_hp_village = game_option_get("monster_hp_village", f.monster_hp_village);
+    d.village_in_hub = game_option_get("village_in_hub", f.village_in_hub);
+    d.sync_small_monsters = game_option_get("sync_small_monsters", f.sync_small_monsters);
     d.qol_flex = game_option_get("qol_flex_cancel", f.qol_flex);
     d.qol_sharpen = game_option_get("qol_sharpen_cancel", f.qol_sharpen);
     d.qol_rewards = game_option_get("qol_rewards_no_limit", f.qol_rewards);
     d.rewards_send_all = game_option_get("rewards_send_all", f.rewards_send_all);
     d.dlc_flags = game_option_get("dlc_flags", f.dlc_flags);
     d.effects = game_option_get("effects", f.effects);
+    d.grass = game_option_get("grass", f.grass);
+    d.event_skip = game_option_get("event_skip", f.event_skip);
+    d.eat_fast = game_option_get("eat_fast", f.eat_fast);
     d.monsters_on_map = game_option_get("monsters_on_map", f.monsters_on_map);
     d.damage_numbers = game_option_get("damage_numbers", f.damage_numbers);
     d.monster_health_bar = game_option_get("monster_health_bar", f.monster_health_bar);
@@ -912,6 +944,7 @@ Draft load() {
     d.low_end = app_low_end_level(app_setting("Graphics", "LowEnd", "off"));
     d.stats = app_setting_bool("Graphics", "FpsCounter", false);
     d.shadows = app_setting_bool("Graphics", "Shadows", true);
+    d.mipmaps = app_setting_bool("Graphics", "Mipmaps", true);
     d.hd_half = app_setting("Graphics", "HdPackSize", "full") == "half";
     d.number_size = app_setting("Graphics", "DamageNumberSize", "medium");
     d.number_colour = app_setting("Graphics", "DamageNumberColour", "white");
@@ -942,6 +975,7 @@ Draft load() {
     d.opacity = std::clamp(app_setting_int("Display", "Opacity", 100), 30, 100);
     d.haptics = app_setting_bool("Controls", "Haptics", true);
     d.long_press_hide = app_setting_bool("Controls", "LongPressHide", true);
+    d.move_hud = app_setting_bool("Controls", "MoveHUD", true);
     d.face = std::max(0, index_of(FACE_KEYS, app_setting("Controls", "FaceButtons", "position")));
     d.right_stick = std::max(0, index_of(STICK_KEYS, app_setting("Controls", "RightStick", "camera")));
     d.stick_speed = std::clamp(app_setting_int("Controls", "StickSpeed", 100) / 25 * 25, 25, 300);
@@ -1116,12 +1150,18 @@ bool save() {
         {"net_sync", &Draft::net_sync},
         {"qol_hold_gather", &Draft::qol_gather}, {"qol_flex_cancel", &Draft::qol_flex},
         {"qol_sharpen_cancel", &Draft::qol_sharpen}, {"qol_rewards_no_limit", &Draft::qol_rewards},
-        {"rewards_send_all", &Draft::rewards_send_all}, {"dlc_flags", &Draft::dlc_flags}, {"effects", &Draft::effects},
+        {"rewards_send_all", &Draft::rewards_send_all}, {"dlc_flags", &Draft::dlc_flags}, {"effects", &Draft::effects}, {"grass", &Draft::grass},
+        {"event_skip", &Draft::event_skip}, {"eat_fast", &Draft::eat_fast},
         {"monsters_on_map", &Draft::monsters_on_map}, {"damage_numbers", &Draft::damage_numbers},
         {"monster_health_bar", &Draft::monster_health_bar}, {"quick_items", &Draft::quick_items},
         {"bow_aim", &Draft::bow_aim}};
     for (const auto& [key, field] : game)
         if (d.*field != o.*field) game_option_set(key, d.*field);
+    for (int i = 0; i < 4; ++i)  // (Multiplayer > Monster health: from the next quest on)
+        if (d.monster_hp[i] != o.monster_hp[i]) game_option_set(("monster_hp_" + std::to_string(i + 1)).c_str(), d.monster_hp[i]);
+    if (d.monster_hp_village != o.monster_hp_village) game_option_set("monster_hp_village", d.monster_hp_village);
+    if (d.village_in_hub != o.village_in_hub) game_option_set("village_in_hub", d.village_in_hub);
+    if (d.sync_small_monsters != o.sync_small_monsters) game_option_set("sync_small_monsters", d.sync_small_monsters);
     // (1.0.2) the Burst style sums a run of hits on one monster in one number: mh4n does the sum
     if (d.number_style != o.number_style)
         game_option_set("damage_number_burst", d.number_style == "burst" ? "on" : "off");
@@ -1140,6 +1180,7 @@ bool save() {
     app_setting_set("Graphics", "LowEnd", LOW_END_KEYS[std::clamp(d.low_end, 0, 3)]);
     app_setting_set("Graphics", "FpsCounter", d.stats ? "on" : "off");
     app_setting_set("Graphics", "Shadows", d.shadows ? "on" : "off");
+    if (d.mipmaps != o.mipmaps) app_setting_set("Graphics", "Mipmaps", d.mipmaps ? "on" : "off");
     if (d.hd_half != o.hd_half) app_setting_set("Graphics", "HdPackSize", d.hd_half ? "half" : "full");
     if (d.number_size != o.number_size) app_setting_set("Graphics", "DamageNumberSize", d.number_size);
     if (d.number_colour != o.number_colour) app_setting_set("Graphics", "DamageNumberColour", d.number_colour);
@@ -1178,6 +1219,7 @@ bool save() {
     app_setting_set_int("Display", "Opacity", d.opacity);
     app_setting_set("Controls", "Haptics", d.haptics ? "on" : "off");
     app_setting_set("Controls", "LongPressHide", d.long_press_hide ? "on" : "off");
+    app_setting_set("Controls", "MoveHUD", d.move_hud ? "on" : "off");
     app_setting_set("Controls", "FaceButtons", FACE_KEYS[d.face]);
     app_setting_set("Controls", "RightStick", STICK_KEYS[d.right_stick]);
     app_setting_set_int("Controls", "StickSpeed", d.stick_speed);
@@ -1253,6 +1295,7 @@ bool save() {
     if (d.volume != o.volume) app_live_volume(d.volume);
     if (d.reverb != o.reverb) app_live_reverb(d.reverb);
     if (d.shadows != o.shadows) app_live_shadows(d.shadows);
+    if (d.mipmaps != o.mipmaps) app_live_mipmaps(d.mipmaps);
     if (d.ps1_filter != o.ps1_filter || (d.low_end == LOW_END_BRICK) != (o.low_end == LOW_END_BRICK))
         app_live_ps1(d.ps1_filter, d.low_end == LOW_END_BRICK);  // (the renderer's part: the textures and the geometry)
     if (d.frame_gen != o.frame_gen) frame_gen_set_enabled(d.frame_gen), frame_gen_to_activity(d.frame_gen);
@@ -1623,9 +1666,21 @@ void effects_row(std::vector<Row>& r) {
         "avisan del ataque de un monstruo. Se aplica al momento.");
 }
 void reset_effects() { s.draft.effects = defaults().effects; }
+// Grass (mh4n port/src/hooks.cpp GrassApply, mh3n mh3u_gfx.inc: uGrass2's draw; MHXX's row): the grass fields of the maps,
+// drawn or not, at once
+void grass_row(std::vector<Row>& r) {
+    add_switch(r, "grass", en_es("Grass", "Pasto"), &s.draft.grass, "grass");
+    r.back().help = en_es(
+        "The grass fields that cover the ground in some maps. Off: faster there on a weak phone, and the ground shows "
+        "bare. It applies at once.",
+        "Los campos de pasto que cubren el suelo en algunos mapas. Apagado: más rápido ahí en un teléfono débil, y el "
+        "suelo se ve pelado. Se aplica al momento.");
+}
+void reset_grass() { s.draft.grass = defaults().grass; }
 // The gfx group's places (MENU.md 3.2): Effects on Graphics & Audio, Clear shader cache on Advanced (an action: the mark
 // is the setting, nothing to put back)
 MENU_ENTRY("graphics", 55, effects_row, reset_effects);
+MENU_ENTRY("graphics", 56, grass_row, reset_grass);
 MENU_ENTRY("graphics/advanced", 50, cache_clear_row);
 // A row of a button's choice (BUTTON_KEYS, or END_KEYS): another value the file has shows as it is
 void add_button(std::vector<Row>& rows, const char* id, const char* name, std::string* value, const char* key,
@@ -1721,13 +1776,23 @@ std::string error_text(rooms::Error e) {
     default: return "";
     }
 }
+// A hub server that answers errVersion (hubs::ServerState::Version, JoinError::ServerVersion) to this game's link
+// protocol: it lists and takes no hubs of this game. It did answer: not the "did not answer" of a server that is down. Of
+// the community server MHGU's players run it is known that it lists MHGU's hubs only; of another one, what it answered
+const char* hub_not_this_game(const std::string& server) {
+    if (mhgu_hub_server(server))
+        return say("This hub server doesn't host this game's hubs (it only lists MHGU's). Choose another server in Hub server, or play with rooms.",
+                   "Este servidor de hubs no aloja los hubs de este juego (solo lista los del MHGU). Elige otro servidor en Servidor de hubs, o juega con salas.");
+    return say("This hub server doesn't host this game's hubs (it answered: another version). Choose another server in Hub server, or play with rooms.",
+               "Este servidor de hubs no aloja los hubs de este juego (respondió: otra versión). Elige otro servidor en Servidor de hubs, o juega con salas.");
+}
 // Why joining a hub failed, or why its link ended (mh4n/hubs.h), and what to try
 std::string hub_error_text(hubs::JoinError e) {
     switch (e) {
     case hubs::JoinError::ServerNotFound: return say("The hub server's name has no address: check it, and that the phone is online.", "El nombre del servidor de hubs no tiene dirección: revísalo, y que el teléfono tenga conexión.");
     case hubs::JoinError::ServerUnreachable: return say("Can't reach the hub server. It is run by players and may be down, or this network blocks it: try later, or on another network.", "No se puede llegar al servidor de hubs. Lo mantienen jugadores y puede estar caído, o esta red lo bloquea: prueba más tarde o con otra red.");
     case hubs::JoinError::ServerBusy: return say("The hub server is busy: try again in a moment.", "El servidor de hubs está ocupado: vuelve a probar en un momento.");
-    case hubs::JoinError::ServerVersion: return say("The hub server runs another version.", "El servidor de hubs usa otra versión.");
+    case hubs::JoinError::ServerVersion: return hub_not_this_game(hub_server(s.draft.hub_server));
     case hubs::JoinError::HubGone: return say("That hub is gone: show the hubs again.", "Ese hub ya no está: vuelve a ver los hubs.");
     case hubs::JoinError::NoAnswer: return say("The hub's host did not answer: their app may be closed or in the background.", "El anfitrión del hub no respondió: puede tener la app cerrada o en segundo plano.");
     case hubs::JoinError::OtherGame: return say("That hub's host has another version of the game, or of this app.", "El anfitrión de ese hub tiene otra versión del juego, o de esta app.");
@@ -2221,6 +2286,88 @@ MENU_PAGE("multiplayer/room", "Hunters in the room", "multiplayer", 38, in_room_
     const rooms::Status st = rooms::GetStatus();
     r.value = fmt("%d / %d", (int)st.members.size(), (int)st.room.member_slots);
 });
+// Multiplayer > Monster health (MHGU's [Monster HP] rows, mh4n port/src/online.cpp): the large monsters' health in the
+// Gathering Hall's quests by the number of hunters on the quest, from the next quest on; in someone else's hall its
+// host's values are used (the host sends them to the others: only between players of this app)
+std::string factor_text(const std::string& v) {
+    const float f = std::strtof(v.c_str(), nullptr);
+    return fmt("x%.2f", f >= 0.05f && f <= 20.0f ? f : 1.0f);
+}
+void add_factor(std::vector<Row>& rows, const char* id, const std::string& name, std::string* value, const char* key,
+                const std::string& help) {
+    Row r;
+    r.id = id, r.title = name, r.key = key;
+    r.value = factor_text(*value);
+    r.number = true;
+    r.adjust = [value](int d) {
+        float f = std::strtof(value->c_str(), nullptr);
+        if (!(f >= 0.05f && f <= 20.0f)) f = 1.0f;
+        f = std::clamp(std::round((f + 0.05f * d) * 20.0f) / 20.0f, 0.05f, 20.0f);
+        *value = fmt("%.2f", f);
+    };
+    r.help = help;
+    rows.push_back(std::move(r));
+}
+std::string monster_health_summary() {
+    const Draft& c = s.draft;
+    bool game = true;
+    for (const std::string& f : c.monster_hp) game = game && factor_text(f) == "x1.00";
+    if (game) return en_es("The game's", "La del juego");
+    return factor_text(c.monster_hp[0]) + " " + factor_text(c.monster_hp[1]) + " " + factor_text(c.monster_hp[2]) + " " +
+           factor_text(c.monster_hp[3]);
+}
+MENU_PAGE("multiplayer/health", "Monster health", "multiplayer", 45, nullptr, [](Row& r) {
+    r.value = monster_health_summary();
+    r.help = en_es("The health of the large monsters in the Gathering Hall's quests, by the number of hunters on the quest.",
+                   "La vida de los monstruos grandes en las misiones del Gathering Hall, según la cantidad de cazadores en la misión.");
+});
+void rows_multiplayer_health_10(std::vector<Row>& r) {
+    Draft& c = s.draft;
+    const std::string help = en_es(
+        "The health of the large monsters in the Gathering Hall's quests (Low, High and G Rank, the Arena, events and Guild "
+        "Quests) when this many hunters set off on the quest: x1.00 is the game's, x2.00 twice as much. It applies from the "
+        "next quest on. In someone else's Gathering Hall its host's values are used, so everyone fights the same monster "
+        "(only between players of this app). The Caravan's quests keep the game's.",
+        "La vida de los monstruos grandes en las misiones del Gathering Hall (rango bajo, alto y G, la Arena, eventos y "
+        "misiones del Gremio) cuando salen a la misión tantos cazadores: x1.00 es la del juego, x2.00 el doble. Se aplica "
+        "desde la próxima misión. En el Gathering Hall de otro se usan los valores de su anfitrión, así todos pelean contra "
+        "el mismo monstruo (solo entre jugadores de esta app). Las misiones de la Caravana quedan como en el juego.");
+    static const char* const ids[] = {"net.hp1", "net.hp2", "net.hp3", "net.hp4"};
+    static const char* const keys[] = {"monster_hp_1", "monster_hp_2", "monster_hp_3", "monster_hp_4"};
+    for (int i = 0; i < 4; ++i)
+        add_factor(r, ids[i], i == 0 ? en_es("1 hunter", "1 cazador") : fmt(en_es("%d hunters", "%d cazadores"), i + 1),
+                   &c.monster_hp[i], keys[i], help);
+    if (is_on(c.village_in_hub))
+        add_factor(r, "net.hpvillage", en_es("Caravan quests in the Hall", "Misiones de la Caravana en el Hall"), &c.monster_hp_village, "monster_hp_village",
+                   en_es("A Caravan quest played from the Gathering Hall first multiplies the large monsters' health by this, then by the factor for its hunters.",
+                         "Una misión de la Caravana jugada desde el Gathering Hall primero multiplica la vida de los monstruos grandes por este valor, y después por el de sus cazadores."));
+}
+void reset_multiplayer_health_10() {
+    const Draft d = defaults();
+    for (int i = 0; i < 4; ++i) s.draft.monster_hp[i] = d.monster_hp[i];
+    s.draft.monster_hp_village = d.monster_hp_village;
+}
+MENU_ENTRY("multiplayer/health", 10, rows_multiplayer_health_10, reset_multiplayer_health_10);
+// (MHGU's VillageQuestsInHub, mh4n port/src/online.cpp): L or R at the counter switches its quests; on as MHGU's comes
+void rows_multiplayer_44(std::vector<Row>& r) {
+    add_switch(r, "net.village", en_es("Caravan quests in the Gathering Hall", "Misiones de la Caravana en el Gathering Hall"), &s.draft.village_in_hub, "village_in_hub");
+    r.back().help = en_es("In the Gathering Hall, L or R while choosing a quest at the counter shows the Caravan's quests your save has unlocked, to play them with others; L or R again, the hall's. Everyone who joins one needs this on too. Their monsters' health: Monster health.",
+                          "En el Gathering Hall, L o R al elegir una misión en el mostrador muestra las misiones de la Caravana que tu partida tiene desbloqueadas, para jugarlas con otros; L o R otra vez, las del Hall. Todos los que se unan necesitan esto activado. La vida de sus monstruos: Vida de los monstruos.");
+}
+void reset_multiplayer_44() { s.draft.village_in_hub = defaults().village_in_hub; }
+MENU_ENTRY("multiplayer", 44, rows_multiplayer_44, reset_multiplayer_44);
+// (MHGU's SyncSmallMonsters, mh4n port/src/online.cpp): the small monsters of an area the same for every hunter in it; on as MHGU's comes
+void rows_multiplayer_46(std::vector<Row>& r) {
+    add_switch(r, "net.small_sync", en_es("Sync small monsters", "Sincronizar monstruos chicos"), &s.draft.sync_small_monsters,
+               "sync_small_monsters");
+    r.back().help = en_es(
+        "In a quest with others, the small monsters of an area are run by the first hunter there and the others see the "
+        "same ones in the same places (the game runs them on each console apart). Everyone needs this on.",
+        "En una misión con otros, los monstruos chicos de una zona los mueve el primer cazador que llega y los demás ven "
+        "los mismos en los mismos lugares (el juego los mueve aparte en cada consola). Todos necesitan esto activado.");
+}
+void reset_multiplayer_46() { s.draft.sync_small_monsters = defaults().sync_small_monsters; }
+MENU_ENTRY("multiplayer", 46, rows_multiplayer_46, reset_multiplayer_46);
 MENU_PAGE("multiplayer/chat", "Chat", "multiplayer", 40);  // (1.0: empty, the chat's rows are on the section's page)
 MENU_PAGE("multiplayer/friends", "Friends", "multiplayer", 50);              // (1.0: the chat group's, S32)
 MENU_PAGE("multiplayer/crossplay", "Play with emulators", "multiplayer", 60, rooms_shown);  // (1.0: the cross group's, S36)
@@ -2422,8 +2569,8 @@ void hub_server_row(std::vector<Row>& rows) {
     Row r;
     r.id = "net.hubserver", r.title = en_es("Hub server", "Servidor de hubs");
     r.value = selected == 0 ? std::string(DEFAULT_HUB_SERVER) : selected == off ? std::string(en_es("No hubs", "Sin hubs")) : now;
-    r.help = fmt(en_es("The server that lists the hubs and carries their players: everyone who uses the same one finds the others' hubs. The default, %s, is run by players, not by this project (MHGU's players use it too: each game's hubs are apart). Custom: type another, a name or IP and :port if it is not 39510. Off: no hubs.",
-                       "El servidor que lista los hubs y lleva a sus jugadores: todos los que usan el mismo encuentran los hubs de los demás. El predeterminado, %s, lo mantienen jugadores, no este proyecto (también lo usan los jugadores de MHGU: los hubs de cada juego van aparte). Otro: escribe otro, un nombre o una IP y :puerto si no es el 39510. Ninguno: sin hubs."),
+    r.help = fmt(en_es("The server that lists the hubs and carries their players: everyone who uses the same one finds the others' hubs. The default, %s, is run by players, not by this project (other games' players use it too: each game's hubs are apart). Custom: type another, a name or IP and :port if it is not 39510, that hosts this game's hubs (MHGU's community server only lists MHGU's). Off: no hubs.",
+                       "El servidor que lista los hubs y lleva a sus jugadores: todos los que usan el mismo encuentran los hubs de los demás. El predeterminado, %s, lo mantienen jugadores, no este proyecto (también lo usan jugadores de otros juegos: los hubs de cada juego van aparte). Otro: escribe otro, un nombre o una IP y :puerto si no es el 39510, que aloje los hubs de este juego (el servidor de la comunidad del MHGU solo lista los del MHGU). Ninguno: sin hubs."),
                  DEFAULT_HUB_SERVER);
     auto set = [custom, off](int i) {
         if (i == custom) {
@@ -2460,7 +2607,7 @@ std::string hub_state_text(const NetHubs& h) {
     case hubs::ServerState::Lost: return en_es("Connection lost", "Conexión perdida");
     case hubs::ServerState::NoAnswer: return en_es("No answer", "Sin respuesta");
     case hubs::ServerState::Busy: return en_es("Busy", "Ocupado");
-    case hubs::ServerState::Version: return en_es("Other version", "Otra versión");
+    case hubs::ServerState::Version: return en_es("Not for this game", "No es para este juego");
     case hubs::ServerState::Refused: return en_es("Refused", "Rechazado");
     default: return "";
     }
@@ -2510,7 +2657,9 @@ void rows_multiplayer_hubs_10(std::vector<Row>& r) {
     r.back().ink = got.busy ? touch_look().glow : answered && got.list.state == hubs::ServerState::Online ? NET_GREEN : answered ? theme().warn : 0;
     r.back().help = en_es("Asks the hub server above whether it answers: how long it takes, and how many hubs it lists for your copy of the game. It also shows them below.",
                           "Le pregunta al servidor de hubs de arriba si responde: cuánto tarda y cuántos hubs lista para tu copia del juego. También los muestra abajo.");
-    if (answered && got.list.state != hubs::ServerState::Online && got.list.state != hubs::ServerState::Unknown)
+    if (answered && got.list.state == hubs::ServerState::Version)
+        note(r, "net.hubserver.why", hub_not_this_game(server), theme().warn);  // (it answered: errVersion)
+    else if (answered && got.list.state != hubs::ServerState::Online && got.list.state != hubs::ServerState::Unknown)
         note(r, "net.hubserver.why",
              server == DEFAULT_HUB_SERVER
                  ? en_es("The default hub server did not answer. Players run it and it is down at times, or this network blocks it: try again later, or on another network (Wi-Fi or mobile data). Rooms still work.",
@@ -2643,14 +2792,17 @@ void rows_multiplayer_hubhost_10(std::vector<Row>& r) {
     r.back().value = listed;
     r.back().ink = host.state == hubs::ServerState::Online ? NET_GREEN : host.state == hubs::ServerState::Checking ? touch_look().glow : theme().warn;
     r.back().help = en_es("Closes the hub: it leaves the list, and everyone in it leaves.", "Cierra el hub: sale de la lista, y salen todos.");
-    if (host.state != hubs::ServerState::Online && host.state != hubs::ServerState::Checking) {
+    if (host.state == hubs::ServerState::Version) {  // (it answered errVersion: trying again changes nothing)
+        note(r, "net.hubhost.why",
+             fmt(en_es("Your hub is not listed on %s. %s", "Tu hub no está listado en %s. %s"), host.server.c_str(), hub_not_this_game(host.server)),
+             theme().warn);
+    } else if (host.state != hubs::ServerState::Online && host.state != hubs::ServerState::Checking) {
         std::string why;
         switch (host.state) {
         case hubs::ServerState::NotFound: why = en_es("its name has no address", "su nombre no tiene dirección"); break;
         case hubs::ServerState::Unreachable: why = en_es("it can't be reached", "no se llega a él"); break;
         case hubs::ServerState::Lost: why = en_es("the connection was lost", "se perdió la conexión"); break;
         case hubs::ServerState::Busy: why = en_es("it is busy (too many hubs from this address)", "está ocupado (demasiados hubs desde esta dirección)"); break;
-        case hubs::ServerState::Version: why = en_es("it runs another version", "usa otra versión"); break;
         default: why = en_es("it did not answer", "no respondió"); break;
         }
         note(r, "net.hubhost.why",
@@ -3462,6 +3614,14 @@ void rows_controls_touch_61(std::vector<Row>& r) {
 }
 void reset_controls_touch_61() { s.draft.long_press_hide = defaults().long_press_hide; }
 MENU_ENTRY("controls/touch", 61, rows_controls_touch_61, reset_controls_touch_61);
+// (MHXX's row, the MHGU port's name) while the touch controls show, the game's HUD moves out of the thumbs' way: here the
+// map, left of the right thumb's buttons at the top right on a wide screen (the runtime's hud_touch, which touch.cpp sets
+// live)
+void rows_controls_touch_63(std::vector<Row>& r) {
+    add_bool(r, "touch.hud", "Move the HUD for touch", &s.draft.move_hud, "MoveHUD");
+}
+void reset_controls_touch_63() { s.draft.move_hud = defaults().move_hud; }
+MENU_ENTRY("controls/touch", 63, rows_controls_touch_63, reset_controls_touch_63);
 // Controls > Controller (a controller's, controls.h: read as soon as they are saved)
 void rows_controls_pad_10(std::vector<Row>& r) {
     add_choice(r, "pad.face", "Face buttons", s.draft.face, {tr("Position"), tr("Label")}, [](int v) { s.draft.face = v; },
@@ -3659,6 +3819,11 @@ MENU_ENTRY("graphics", 36, rows_graphics_36, reset_graphics_36);  // (Fast scali
 void rows_graphics_40(std::vector<Row>& r) { add_bool(r, "shadows", "Shadows", &s.draft.shadows, "Shadows"); }
 void reset_graphics_40() { s.draft.shadows = defaults().shadows; }
 MENU_ENTRY("graphics", 40, rows_graphics_40, reset_graphics_40);
+// Mipmaps (the renderer's SetMipmaps, app_live_mipmaps): the textures' own smaller levels for what is far, as the console's
+// GPU samples them; on as the app comes, and at once
+void rows_graphics_41(std::vector<Row>& r) { add_bool(r, "mipmaps", "Mipmaps", &s.draft.mipmaps, "Mipmaps"); }
+void reset_graphics_41() { s.draft.mipmaps = defaults().mipmaps; }
+MENU_ENTRY("graphics", 41, rows_graphics_41, reset_graphics_41);
 void rows_graphics_60(std::vector<Row>& r) { add_number(r, "volume", "Volume", &s.draft.volume, 0, 100, 1, "%d%%", "Volume"); }
 void reset_graphics_60() { s.draft.volume = defaults().volume; }
 MENU_ENTRY("graphics", 60, rows_graphics_60, reset_graphics_60);
@@ -4043,6 +4208,19 @@ void rows_gameplay_comforts_10(std::vector<Row>& r) {
     add_switch(r, "qol.flex", "Move to skip the flex", &c.qol_flex, "qol_flex_cancel");
     add_switch(r, "qol.sharpen", "B cancels sharpening", &c.qol_sharpen, "qol_sharpen_cancel");
     add_switch(r, "qol.rewards", "No time limit on rewards", &c.qol_rewards, "qol_rewards_no_limit");
+    // MHXX's rows (mh4n hooks.cpp EventSkipStep and EatFastStep): A on an event scene, and the eating as with Speed
+    // Eating that the app's two cheats did up to 1.0.2.5 (content.cpp takes them out of the cheats file, and one that
+    // was on becomes this row's value: android_main.cpp)
+    add_switch(r, "qol.events", "Skip scenes with A", &c.event_skip, "event_skip");
+    static const char* const values[] = {"off", "on", "faster"};
+    int now = 0;
+    for (int i = 0; i < 3; ++i) {
+        if (c.eat_fast == values[i]) now = i;
+    }
+    if (is_on(c.eat_fast) && now == 0) now = 1;
+    add_choice(r, "qol.eat", "Eat and drink faster", now,
+               {tr("Off"), say("As Speed Eating", "Como Comer rápido"), say("Faster still", "Más rápido aún")},
+               [&c](int i) { c.eat_fast = values[std::clamp(i, 0, 2)]; }, "eat_fast");
 }
 
 // S43, Alfonso's idea: "Send to Item Box" on the rewards screen sends every reward at once (mh4n hooks.cpp
@@ -5173,6 +5351,8 @@ const Help HELP[] = {
      "Duplica los cuadros que ves: una imagen hecha entre cada dos del juego, así 30 FPS se ven como 60. Funciona solo cuando el límite de FPS es la mitad de la frecuencia de la pantalla o menos (30 FPS en una pantalla de 60 Hz) y fuera de los menús del juego. Agrega un poco de retraso a los controles (más o menos un refresco de la pantalla), en los movimientos rápidos pueden verse defectos (manchas en los bordes de lo que se mueve) y le cuesta trabajo a la GPU: si con ella el juego baja de su límite de FPS unos segundos (un teléfono débil), se pausa sola. El HUD nunca se deforma. Apagado por defecto."},
     {"Shadows", "The shadows of the hunters, the monsters and the scenery. Off: none are drawn, faster on a weak phone. It applies at once.",
      "Las sombras de los cazadores, los monstruos y el escenario. Apagado: no se dibujan, más rápido en un teléfono débil. Se aplica al momento."},
+    {"Mipmaps", "The smaller copies of each texture that the game keeps for what is far away, as the console's GPU draws them: far ground, walls and grass no longer shimmer or flicker when the camera moves. Off: every texture at its full size, as before (it shimmers far away). It uses a little more memory. It applies at once.",
+     "Las copias más pequeñas de cada textura que el juego trae para lo que está lejos, como las dibuja la GPU de la consola: el suelo, las paredes y el pasto lejanos ya no titilan ni tiemblan al mover la cámara. Apagado: cada textura a su tamaño completo, como antes (titila a lo lejos). Usa un poco más de memoria. Se aplica al momento."},
     // (1.0's S22 and S28: why the HUD softens with it, and why there is no 55 % or exact size as in MHGU: the game draws
     // the HUD into the 3D picture, and the renderer scales the 3DS's screen by whole times, render_scale_times)
     {"RenderScale", "The resolution the 3D picture is drawn at: 100 % is your phone's own, as sharp as its screen shows; less is lighter on the phone. In brackets, the times the 3DS's (400x240) it comes to. 3DS: the console's own, for the weakest phones. It can only be a whole number of times the 3DS's screen (1x, 2x, 3x...), so each percent comes to the nearest of them: a 55 % or an exact size can't be drawn as such. The game draws its HUD and text into the same picture, so they are as sharp as this resolution.",
@@ -5181,8 +5361,8 @@ const Help HELP[] = {
      "Con el driver Adreno de este teléfono se dibuja al menos a 3x mientras la corrección de Adreno está en Automático."},
     {"RenderScale.limit", "This phone's GPU can't make pictures that large: it is drawn at the most it can, after the dot.",
      "La GPU de este teléfono no puede hacer imágenes tan grandes: se dibuja con la mayor que puede, después del punto."},
-    {"AdrenoFix", "Some old Adreno drivers draw coloured flashes over the 3D picture at a low 3D resolution: Auto draws it at 3x at least there. If your phone shows no flashes, or for more speed, choose Off.",
-     "Algunos drivers viejos de Adreno dibujan destellos de colores sobre la imagen 3D con una resolución 3D baja: Automático la dibuja al menos a 3x en ese caso. Si tu teléfono no los muestra, o para ganar velocidad, elige No."},
+    {"AdrenoFix", "Some old Adreno drivers draw coloured flashes over the 3D picture, or close the game, at a low 3D resolution: Auto draws it at 3x at least there. If your phone shows no flashes and does not close, or for more speed, choose Off.",
+     "Algunos drivers viejos de Adreno dibujan destellos de colores sobre la imagen 3D, o cierran el juego, con una resolución 3D baja: Automático la dibuja al menos a 3x en ese caso. Si tu teléfono no los muestra ni se cierra, o para ganar velocidad, elige No."},
     {"widescreen", "Match the screen: the top screen as wide as your phone's, with nothing left over. 16:9: that shape, with bars on a wider screen. Off: the 3DS's own shape.",
      "Igual a la pantalla: la pantalla superior tan ancha como la del teléfono, sin bordes. 16:9: esa forma, con barras en una pantalla más ancha. No: la forma de la 3DS."},
     {"single_screen", "The menus of the 3DS's touch screen drawn on the top screen, by the game, in every language: the title menu, quest lists and boards, the canteen, shops, Palico menus, help pages and yes / no questions. The touch screen starts hidden (its button brings it back) and keeps what needs a finger: the town's map, the World Map, the keyboard and the character creation. Off while a code mod is on (jM5557's single-screen mod, Heavenfall): they move the same menus themselves. Based on Heavenfall's single-screen mode, by popzol and BlitzWOLF. It applies at once. To see the map on the main screen, take the Map off your panels in Customize Panels (quest menu): the game draws it there.",
@@ -5237,6 +5417,8 @@ const Help HELP[] = {
     {"editor", "Move and resize each control: drag one, pinch it or use - and + for its size, then Save. Holding the settings button opens it too.",
      "Mueve y cambia el tamaño de cada control: arrástralo, pellízcalo o usa - y + para su tamaño, y luego Guardar. Mantener apretado el botón de opciones también lo abre."},
     {"Haptics", "A short vibration when you press a touch control.", "Una vibración corta al tocar un control."},
+    {"MoveHUD", "While the touch controls are on the screen, the game's HUD moves out of your thumbs' way: on a wide screen (20:9 or 19.5:9) the map goes left of the buttons at the top right. Off, or with a controller, the map is where the game puts it. It can still be moved in Customize controls and HUD.",
+     "Mientras los controles táctiles están en la pantalla, el HUD del juego se aparta de tus pulgares: en una pantalla ancha (20:9 o 19,5:9) el mapa va a la izquierda de los botones de arriba a la derecha. Desactivado, o con un mando, el mapa queda donde lo pone el juego. Se sigue pudiendo mover en Personalizar controles y HUD."},
     {"LongPressHide", "Hold your finger still on an empty part of the screen (no button there) for a moment: every touch control hides, for a cutscene or a picture. Another long press shows them again. A drag of the camera, a hold on a button or two fingers never hide them.",
      "Mantén el dedo quieto un momento en una parte vacía de la pantalla (sin botones): se ocultan todos los controles táctiles, para una escena o una captura. Otra pulsación larga los vuelve a mostrar. Arrastrar la cámara, mantener un botón o usar dos dedos nunca los oculta."},
     {"GyroAim", "Aiming a bow or a bowgun (a gun's aim, its scope, crouching fire; a bow's aiming mode), turning the phone turns the aim too, from where it was as the aim began, with what your fingers or the sticks do. A controller with a gyro is read instead of the phone. The gyroscope is read only while you aim.",
@@ -5387,6 +5569,10 @@ const Help HELP[] = {
      "B mientras afilas rueda y deja de afilar, como en los Monster Hunter más nuevos. Idea de jM5557."},
     {"qol_rewards_no_limit", "The rewards screen after a quest no longer counts down: take your time choosing. jM5557's idea.",
      "La pantalla de recompensas después de una misión ya no tiene cuenta regresiva: elige con calma. Idea de jM5557."},
+    {"event_skip", "When one of the game's scenes plays (the story's, or one as you arrive somewhere new), A plays the rest of it in a moment. Everything the scene does still happens, in order, and its talks are as they are. Off: the whole scene, as the game plays it.",
+     "Cuando se ve una escena del juego (de la historia, o al llegar a un lugar nuevo), A muestra el resto en un momento. Todo lo que hace la escena sigue pasando, en orden, y sus charlas quedan como son. Apagado: la escena entera, como la muestra el juego."},
+    {"eat_fast", "Potions, drinks and meat as fast as with the Speed Eating skill, without having it; Faster still makes drinks even quicker. The healing comes sooner; you still can't walk while drinking. Off: the game's speed (the skill still works as always). Up to 1.0.2.5 these were two cheats.",
+     "Pociones, bebidas y carne tan rápido como con la habilidad Comer rápido, sin tenerla; Más rápido aún acelera todavía más las bebidas. La curación llega antes; igual no se puede caminar mientras bebes. Apagado: la velocidad del juego (la habilidad sigue funcionando como siempre). Hasta la 1.0.2.5 eran dos trucos."},
     {"reset", "Puts the options of this section (or of this page) back as they come. Nothing changes until you save.",
      "Devuelve las opciones de esta sección (o de esta página) a como vienen. Nada cambia hasta que guardes."},
 };

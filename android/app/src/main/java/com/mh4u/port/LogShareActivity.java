@@ -151,14 +151,16 @@ public class LogShareActivity extends Activity {
                                   + "(as Heavenfall does): the mod or its options changed. Make the library again with the mods "
                                   + "that are on, or go back to the mods of the last start that worked.", 15, GOLD, false), gap);
         } else if (library) {
-            box.addView(text(es ? "La librería de código no coincide con el código del juego y los mods de código que están "
-                                  + "activados (los que traen una carpeta exefs). Vuelve a crear la librería con esos mods "
-                                  + "(Crear el código del juego, abajo: se hace en este teléfono y tarda un rato), o vuelve a los "
-                                  + "mods del último inicio que funcionó."
-                                : "The code library doesn't match the game's code with the code mods that are on (the ones "
-                                  + "with an exefs folder). Build the library again with those mods (Build the game code, below: "
-                                  + "it is made on this phone and takes a while), or go back to the mods of the last start that "
-                                  + "worked.", 15, GOLD, false), gap);
+            box.addView(text(es ? "La librería de código no coincide con el código del juego: se hizo con otro juego, otra versión "
+                                  + "u otra actualización (una actualización cambiada, como un parche de otra persona, pide crearla de "
+                                  + "nuevo), o con otros mods de código (los que traen una carpeta exefs). Vuelve a crear la librería "
+                                  + "con los archivos y los mods que usas ahora (Crear el código del juego, abajo: se hace en este "
+                                  + "teléfono y tarda un rato), o vuelve a los mods del último inicio que funcionó."
+                                : "The code library doesn't match the game's code: it was made from another game, version or "
+                                  + "update (a changed update, such as a patch someone else made, needs it made again), or with "
+                                  + "other code mods (the ones with an exefs folder). Build the library again with the files and "
+                                  + "mods you use now (Build the game code, below: it is made on this phone and takes a while), or "
+                                  + "go back to the mods of the last start that worked.", 15, GOLD, false), gap);
         } else if (codeMod && logSays("exheader.bin:")) {
             // (a mod's exheader.bin the loader refused: another game's or region's, or not the build of its code.bin)
             box.addView(text(es ? "Un mod de código trae un exheader.bin que no va con el juego o con su propio code.bin (otro "

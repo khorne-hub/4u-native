@@ -1154,14 +1154,16 @@ int main(int argc, char* argv[]) {
     diag_log_ini("mh4u.ini (the port's game options)", user + "/mh4u.ini");
     content_init(user);
     content_set_game(game);
-    {  // the app's own cheats (faster eating and drinking, as Android's and MHGU's), off, the first time: beside MH4U.exe
+    std::string eat_fast;  // the app's own cheats (faster eating and drinking, beside the .exe) an earlier build added,
+    {                      // taken out: the one that was on becomes the Comforts' row (eat_fast, written below)
         std::ifstream own(P(g_paths.exe_dir + "/cheats/comer_rapido.txt"), std::ios::binary);
         const std::string text((std::istreambuf_iterator<char>(own)), std::istreambuf_iterator<char>());
-        if (!text.empty()) content_add_port_cheats(text);
+        if (!text.empty()) eat_fast = content_take_port_cheats(text);
     }
     verify_files_init(VerifyPaths{g_paths.home, game, code, user, g_paths.save_folder, MH4U_PC_CODE_ID});
     if (!Exists(user + "/mh4u.ini")) first_run_write(user + "/mh4u.ini", first_run_probe());
     else first_run_fill(user + "/mh4u.ini");
+    if (!eat_fast.empty()) game_option_set("eat_fast", eat_fast);  // (the cheat that was on, as the row)
     {  // one screen (mh4u.ini's single_screen): the touch screen's corner starts hidden, as on Android
         std::string one = ReadKeyValues(user + "/mh4u.ini")["single_screen"];
         const bool on = one == "1" || one == "on" || one == "true" || one == "yes";
@@ -1690,6 +1692,7 @@ int main(int argc, char* argv[]) {
             state.menu = game.menu;
             state.weapon_drawn = game.weapon_drawn;
             state.ranged = game.ranged;
+            state.weapon = game.weapon;  // (fix1208: the slide from R, touch.cpp)
             state.bow_type = game.bow_type;
             state.item_bar_shown = game.item_bar_shown;
             state.top_width = game.top_width;

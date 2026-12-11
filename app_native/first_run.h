@@ -63,11 +63,14 @@ int gpu_scale_limit();
 // The Adreno fix ([Graphics] AdrenoFix = auto|off, the settings' "Adreno fix" row). An Adreno 630 on its 2020 system driver
 // (Vulkan 1.1.87) drew coloured flashes over the 3D picture below 720 lines, and not at 3x (4u-native #7). So did the
 // Adreno 619 of a Moto G34 on its 2023 driver (Vulkan 1.1.128): green, pink and white streaks everywhere once 0.1.9 let
-// it below 3x (Discord, 2026-11-11), where at 3x it had shown only a small flash now and then (4u-native #18). The
-// Adreno 610s on 1.1.128 are left alone: the floor only cost them speed and kept their 3D resolution from changing
-// (4u-native #26, #27, #28, #43), and they play at 1x with no bands.
-// Applies: an Adreno on a system driver older than 1.1.128, or an Adreno 619 on a Vulkan 1.1 system driver, with no driver
-// of the player's own chosen for this start.
+// it below 3x (Discord, 2026-11-11), where at 3x it had shown only a small flash now and then (4u-native #18). So did
+// the Adreno 618 of a Redmi Note 9 Pro on its system driver (Vulkan 1.1.128, 11/04/21): coloured bars and blocks over
+// the 3D picture, the worst at 33 %, fewer at 50 %, almost none at 75 % (3x), never seen with 0.1.8's floor (4u-native
+// #112, Discord, 1.0.2.5). The Adreno 610s on 1.1.128 were left alone from 0.1.9 (the floor cost them speed and kept their
+// 3D resolution from changing: 4u-native #26, #27, #28, #43), and from then on they lost the GPU device, 26 of 27 such
+// logs at 1x or 2x (Discord, fix1208): the floor for them again, which the player can turn off as for the others.
+// Applies: an Adreno on a system driver older than 1.1.128, or an Adreno 610, 618 or 619 on a Vulkan 1.1 system driver, with no
+// driver of the player's own chosen for this start.
 bool adreno_fix_applies();
 // The --scale the renderer gets for `times` (the 3D resolution's): at least 3 where the fix applies and `on` (auto)
 int adreno_fix_scale(int times, bool on);

@@ -19,6 +19,7 @@
 0x0065c18c aQuest::playing            # skip: cut the wait after a quest short when the tap did nothing (weapon drawn)
 0x00ae65a4 nLayout::objectConstants    # wide render: move the HUD's side objects out to the screen's edges
 0x00b92e24 QuestHud::updatePanels      # touch overlay: show only the map while the quest's touch panels are up
+0x00827524 uEnemy::netReceive         # small monsters synced: a small monster's message dropped on its master and from another area (online.cpp)
 # Screen filters: the engine's post-processing passes, render(this, cDraw*) of each uFilter class
 # (docs/research/screen-filters.md); the port can skip a pass (mh4u.ini bloom, motion_blur, ...)
 # or log which ones draw (trace_filters)

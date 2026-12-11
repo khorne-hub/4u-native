@@ -141,6 +141,9 @@ in and out by hand.
 - **Hide the controls:** hold one finger still for a moment on an empty spot (no button there) and every touch control
   hides, the gear too; do it again anywhere to bring them back. A camera drag, a hold on a button or a second finger never
   hides them. On by default: gear, **Controls**, **Touch controls**, **Long press hides the controls**
+- **Move the HUD for touch:** while the touch controls are on the screen of a 20:9 or 19.5:9 phone, the map the game
+  draws on the main screen goes left of the buttons at the top right instead of under them. On by default: gear,
+  **Controls**, **Touch controls**, **Move the HUD for touch**
 - **Slide between buttons:** a thumb that slides from one button onto another keeps both pressed, as two fingers would
   (R onto A is R + A, R onto X is R + X, as the Insect Glaive needs); slid back onto the first, that one alone. On by
   default: gear, **Controls**, **Buttons on the screen**, **Slide between buttons: both pressed**
@@ -180,7 +183,10 @@ in and out by hand.
 - **Send all to the box** at the end of a quest, and a **home screen shortcut** with your own picture: see
   [Settings](#settings)
 - **The game's code built on the phone**, no PC needed: see [Step 3](#step-3-build-the-games-code)
-- **Faster eating and drinking** cheats, and **Comforts** after jM5557's QOL mods: see [Mods and cheats](#mods-and-cheats)
+- **Comforts** after jM5557's QOL mods and the MHXX port (**Skip scenes with A**, **Eat and drink faster**): see
+  [Comforts](#comforts)
+- MHGU's online options: **Monster health** by the number of hunters, **Caravan quests in the Gathering Hall** and
+  **Sync small monsters**: see [Playing together](#monster-health-caravan-quests-and-small-monsters)
 - When you play alone, the game waits while the settings or the layout editor are open
 - The game pauses when you leave the app
 - If the game closes because of an error, a screen tells you and lets you share the log
@@ -402,6 +408,11 @@ does. Change what you like and tap **Save**; a few options say they need a resta
   of its options afterwards.
 - **Effects:** off, the game's particle effects are not drawn (hits, sparks, fire, breath, dust, rain): faster where there
   are many, but the effects that warn of a monster's attack go too. It applies at once.
+- **Grass** (under **Effects**, on as it comes): off, the grass fields that cover the ground in some maps are not drawn:
+  faster there on a weak phone, and the ground shows bare. It applies at once.
+- **Mipmaps** (on as it comes): far textures are drawn from the smaller copies of them the game keeps, with the game's own
+  filters and level of detail, as the console draws them, so far ground, walls and grass don't shimmer when the camera
+  moves. Off: every texture at its full size, as before. It uses a little more memory. It applies at once.
 - **FPS counter** (gear, **Graphics & Audio**, **Screen and HUD**): the frame rate and the phone's temperature at the top
   of the screen; the layout editor moves it.
 - **Clear shader cache** (gear, **Graphics & Audio**, **Advanced**): the next start deletes the shaders the game compiled
@@ -530,10 +541,9 @@ work at once. Save your game before trying one, and use them online only if ever
 writes into the game's code does nothing by itself in this port, whose code is translated ahead of time: select it and
 choose **Make a code mod**, turn that mod on in **Mods**, and build your code library again with it on (step 3).
 
-**Faster eating and drinking:** two cheats come with the app, off, at the end of the list, as in the MHGU port. **Comer
-rapido siempre (beber x1.7, carne x1.8)** gives the Speed Eating skill's effect without the skill; **Beber muy rapido
-(x2.5)** drinks faster still (meat x1.8). Use one of the two. They speed up the animation, but don't let you walk while
-drinking. Turned off, the effect lasts until the next quest.
+**Faster eating and drinking** is a comfort since 1.0.2.6 ([Comforts](#comforts)). The two cheats for it that earlier
+versions put at the end of the list are taken out of your cheats, and if one of them was on, the comfort comes on the
+same way.
 
 ### HD texture packs
 
@@ -572,6 +582,14 @@ the app itself: no mod and no new code library. They are off until you turn them
 - **B cancels sharpening:** B while sharpening rolls out of it.
 - **No time limit on rewards:** the rewards screen doesn't count down.
 
+And two more, as in the MHXX port:
+
+- **Skip scenes with A:** while one of the game's scenes plays (the story's, or one as you arrive somewhere new), A
+  plays the rest of it in a moment; everything in it still happens, in order. It comes on.
+- **Eat and drink faster:** potions, drinks and meat as fast as with the Speed Eating skill, without having it;
+  **Faster still** makes drinks even quicker. You still can't walk while drinking. Off until you choose it; turned off,
+  it stops at once.
+
 The wait after a quest already ends early here: hold ZL and ZR (gear, **Gameplay**, **End the wait**), as jM5557's *Skip
 Quest End Timer* does with A and B.
 
@@ -607,8 +625,9 @@ nobody types an address or forwards a port on a router.
 Only copies of the same region play together: USA with USA, Europe with Europe (Monster Hunter 4G has no hubs). Everyone
 should have the same version of this app.
 
-**Hub server** chooses the server. The default, `hunterhubid-gu-hub.duckdns.org`, is the community server MHGU's players
-run (not this project); the same server keeps each game's and region's hubs apart. **Custom...** types another (a name or
+**Hub server** chooses the server. The default, `meoli.viewdns.net`, is a community server run by Klark231, a player (not
+by this project); it keeps each game's and region's hubs apart. (MHGU's community server, `hunterhubid-gu-hub.duckdns.org`,
+only lists MHGU's hubs.) **Custom...** types another (a name or
 an IP, and `:port` if it is not 39510), and **Off** turns hubs off. **Check hub server** says whether it answers, how long
 it takes, and how many hubs it lists. Like any server on the internet, it sees your IP address; the other players don't.
 
@@ -667,6 +686,22 @@ Join the room before going to the Gathering Hall. The room's chat is the **Room*
 [Chat and friends](#chat-and-friends). **Lobby** picks another lobby (**Custom...**) or none (**Off**); the lobbies you type and save stay in its list, the last one first (up to 24), and the
 **×** beside one takes it out. The first time you play online a notice says which server the app connects to: like any
 server on the internet, it sees your IP address.
+
+### Monster health, Caravan quests and small monsters
+
+Three options of MHGU for Android, under the gear, **Multiplayer**:
+
+- **Monster health:** the large monsters' health in the Gathering Hall's quests by the number of hunters on the quest, one
+  value each for 1, 2, 3 and 4 hunters (x1.00 is the game's, as it comes). It applies from the next quest. In someone
+  else's Gathering Hall its host's values are used, so everyone fights the same monster (players on Azahar see the game's
+  health).
+- **Caravan quests in the Gathering Hall** (on as it comes): at the hall's counter, L or R while the quest cards are shown
+  switches to the Caravan's quests (1 to 3 stars at the Low Rank counter, 4 to 10 at the High Rank one), to play them
+  together; L or R again, the hall's. One your save hasn't unlocked shows, but the game won't let you take it. Everyone who
+  joins needs this on too. Their large monsters' health: **Caravan quests in the Hall** (x2.00 as it comes, on the
+  **Monster health** page), then the hunters' value.
+- **Sync small monsters** (on as it comes): in a quest with others, the first hunter in an area runs its small monsters and
+  the others see the same ones in the same places (the game runs them on each phone apart). Everyone needs it on.
 
 ### Chat and friends
 
@@ -890,7 +925,8 @@ The zip holds one folder with the program's files and nothing of the game:
 - `MH4U.exe`, and `SDL3.dll` beside it
 - `zigcc.exe` and `builder_tools.zip`: what the program's builder uses to make the game code
 - `code_library_id.txt`: the id of the game code this version needs. Your folder's `mh4u_code_native.id` must say the same
-- `cheats`: the optional cheats for faster eating and drinking, which the program adds to your cheats, off
+- `cheats`: the two faster eating and drinking cheats earlier versions added to your cheats; the program takes them out
+  again (the comfort **Eat and drink faster** does it now)
 - `licenses`: the legal notice and the licenses, also in **F1**, **Credits & Licenses**, **Licenses**
 - `README.txt`: a short guide
 
@@ -1065,6 +1101,7 @@ Rights holders: please open an issue to get in touch.
   Ultimate recompiled for Android and Windows the same way. Parts of the PC version (its stats readout, its zip reader and
   Discord Rich Presence) follow MHGU for PC's.
 - The single-screen mod is [jM5557's](https://github.com/jM5557/mh4u-single-screen-mod), and is not part of this project.
+- Default hub server: meoli.viewdns.net, by Klark231.
 - Contributed to development:
   - tabarong
   - Klark231

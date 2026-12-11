@@ -9,6 +9,7 @@
 #include "onescreen.h"
 #include "swkbd_bridge.h"
 #include "gather.h"  // (gather everything in one press, 1.0.1)
+#include "online.h"  // (MHGU's online options: the monsters' health by the hunters, 1.0.3)
 
 #include <algorithm>
 #include <atomic>
@@ -18,6 +19,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <set>
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
@@ -196,6 +198,9 @@ struct Options {
     bool bow_aim = true;          // bow_aim / MH4U_BOW_AIM (1.0.1.1): a bow's shot goes to the monster as it is let go
                                   // (BowAimStep), on unless "off"
     bool hud_edges = true;  // hud_edges / MH4U_HUD_EDGES: with wide_render, HUD to the edges
+    // hud_touch / MH4U_HUD_TOUCH (the app's "Move the HUD for touch", while its touch controls are on the screen): on a
+    // wide screen the map left of the right thumb's buttons at the top right (TouchMapShift)
+    bool hud_touch = false;
     float hud_anchor = 0;   // hud_anchor (the PC app's HUD anchor): the HUD's sides no further out than this aspect
                             // ratio's width ("16:9", "21:9", "32:9"; 0, "whole": the picture's edges)
     u32 trace_layout = 0;   // trace_layout / MH4U_TRACE_LAYOUT: log HUD objects every n frames
@@ -225,6 +230,13 @@ struct Options {
     // after Heavenfall's arrangement); off unless set
     bool single_screen = false;
     bool effects = true;    // effects / MH4U_EFFECTS = off: the game's particle effects are not drawn (Effects below)
+    bool grass = true;      // grass / MH4U_GRASS = off: the maps' grass fields are not drawn (Grass below; MHXX's key)
+    // event_skip / MH4U_EVENT_SKIP (on unless "off"): A plays the rest of an event scene at once (EventSkipStep below;
+    // MHXX's and the MHGU port's)
+    bool event_skip = true;
+    // eat_fast / MH4U_EAT_FAST: 0 the game's, 1 ("on") as with the Speed Eating skill, 2 ("faster") drinks faster still
+    // (EatFastStep below; MHXX's key, what the app's eating cheats did up to 1.0.2.5)
+    int eat_fast = 0;
     // hud_<part> = dx dy: a part of the hunting HUD moved by this much (top-screen pixels, right and down: the app's
     // layout editor drags it; item_bar is hud_items as an earlier version wrote it)
     float hud_dx[HUD_PART_COUNT] = {}, hud_dy[HUD_PART_COUNT] = {};
@@ -428,6 +440,8 @@ void Set(Options& o, const std::string& key, const std::string& value) {
         o.net_sync_slack = std::max(0.0f, std::strtof(value.c_str(), nullptr));
     } else if (key == "hud_edges") {
         o.hud_edges = IsOn(value);
+    } else if (key == "hud_touch") {
+        o.hud_touch = IsOn(value);
     } else if (key == "hud_anchor") {
         o.hud_anchor = value == "whole" || value == "off" ? 0.0f : ParseAspect(value);
     } else if (key == "trace_layout") {
@@ -438,6 +452,8 @@ void Set(Options& o, const std::string& key, const std::string& value) {
         o.trace_filters = IsOn(value);
     } else if (Gather::SetOption(key, value)) {
         // gather_all, gather_trace (gather.cpp keeps them)
+    } else if (Online::SetOption(key, value)) {
+        // monster_hp_1 .. monster_hp_4, monster_hp_village, online_trace (online.cpp keeps them)
     } else if (key == "qol_hold_gather") {
         o.qol_hold_gather = IsOn(value);
     } else if (key == "qol_flex_cancel") {
@@ -456,6 +472,12 @@ void Set(Options& o, const std::string& key, const std::string& value) {
         o.single_screen = IsOn(value);
     } else if (key == "effects") {
         o.effects = !IsOff(value);
+    } else if (key == "grass") {
+        o.grass = !IsOff(value);
+    } else if (key == "event_skip") {
+        o.event_skip = !IsOff(value);
+    } else if (key == "eat_fast") {
+        o.eat_fast = value == "faster" || value == "2" ? 2 : IsOn(value) ? 1 : 0;
     } else if (HuntAids::SetOption(key, value)) {
         // monsters_on_map, damage_numbers (hunt_aids.cpp keeps them)
     } else if (WeaponTree::SetOption(key, value)) {
@@ -506,6 +528,7 @@ std::string Trim(const std::string& s) {
 Options LoadOptions(std::vector<std::string>& log) {
     Options o;
     Gather::Reset();  // (gather.cpp's options are read with these: off unless set)
+    Online::Reset();  // (online.cpp's too: 1.0 for every number of hunters)
     Gather::SetLog([](const std::string& line) { LogInfo("{}", line); });
     const std::string path = P().UserDir() + "mh4u.ini";
     // through the platform, not std::ifstream: on Android the user folder is not the host's
@@ -546,6 +569,7 @@ Options LoadOptions(std::vector<std::string>& log) {
         {"MH4U_QUICK_ITEMS", "quick_items"},
         {"MH4U_BOW_AIM", "bow_aim"},
         {"MH4U_HUD_EDGES", "hud_edges"},
+        {"MH4U_HUD_TOUCH", "hud_touch"},
         {"MH4U_HUD_SIZE", "hud_size"},
         {"MH4U_DITHER", "dither"},
         {"MH4U_STEREO_3D", "stereo_3d"},
@@ -572,6 +596,9 @@ Options LoadOptions(std::vector<std::string>& log) {
         {"MH4U_DLC_FLAGS", "dlc_flags"},
         {"MH4U_SINGLE_SCREEN", "single_screen"},
         {"MH4U_EFFECTS", "effects"},
+        {"MH4U_GRASS", "grass"},
+        {"MH4U_EVENT_SKIP", "event_skip"},
+        {"MH4U_EAT_FAST", "eat_fast"},
         {"MH4U_MONSTERS_ON_MAP", "monsters_on_map"},
         {"MH4U_DAMAGE_NUMBERS", "damage_numbers"}};
     for (const auto& [var, key] : env) {
@@ -580,6 +607,7 @@ Options LoadOptions(std::vector<std::string>& log) {
         }
     }
     if (Gather::On()) log.push_back("gather everything in one press: on");
+    Online::Describe(log);
     return o;
 }
 
@@ -810,6 +838,8 @@ void UpdateGameState(RCtx* ctx);
 void ItemBarStep(RCtx* ctx);
 void TraceFilters();
 void EffectsApply(RCtx* ctx);
+void GrassApply(RCtx* ctx);
+void EatFastStep(RCtx* ctx);        // (eating and drinking as with Speed Eating, below)
 bool GameFunctionsKnown();  // (EffectsApply's check: the game's vtables hold the functions the port's addresses name)
 bool QolRewardsHold(RCtx* ctx, u32* screen, u32* left, u32* part);  // (jM5557's comforts, below)
 void QolRewardsKeep(RCtx* ctx, u32 screen, u32 left, u32 part);
@@ -850,6 +880,9 @@ void Frame(RCtx* ctx, RFunc original) {
     }
     WideTransfer(ctx);
     EffectsApply(ctx);
+    GrassApply(ctx);
+    EatFastStep(ctx);
+    Online::Frame(ctx);   // (the hall's host's monster health values, the table put back after a quest: online.cpp)
     Gather::Before(ctx);  // (gather everything in one press: gather.cpp)
     if (const std::string line = Keyboard::Frame(ctx); !line.empty()) LogInfo("{}", line);  // (the phone's keyboard)
     // (single-screen mode calls two of the game's functions: never with the addresses of another version; in a wider
@@ -1016,6 +1049,36 @@ void DisplayBufferInit(RCtx* ctx, RFunc original) {
     original(ctx);
 }
 
+/// (fix1208) A shop's or the smithy's equipment list on the top screen (the Armory's, with the weapon's 3D preview
+/// in its left box): the game draws that preview into the main viewport, placed for the console's 400 rows, and the
+/// box only frames it there because the screen's edge is 7 pixels left of it. In a wider picture the weapon spilled
+/// out of the box over the menu's frame, and the town showed at both sides (Discord 1574366451089801316): while such a
+/// list is shown, the main viewport keeps the console's 400 rows, centred as the menus are, with the console's aspect.
+GameAddr SMHLAYOUT{0x01057534};               // sMhLayout*: its uLayout at + 0x100 holds every loaded layout's groups
+constexpr u32 LAYOUT_MAIN = 0x100, LAYOUT_GROUPS = 0x154, LAYOUT_GROUP_COUNT = 0x160;
+constexpr u32 GROUP_FLAGS = 0x44, GROUP_SHOWN = 0x400, GROUP_VIEW_SHIFT = 14, GROUP_VIEW_MASK = 0xFu << 14;
+constexpr u32 FULL_MENU_GROUPS[] = {0x48D756E8u /* ui407_listwaku00: the shops' lists */,
+                                    0xD3721A87u /* ui406_listwaku00 */, 0xFCF6D5F1u /* ui440_listwaku00 */};
+
+bool FullMenuOnTop(RCtx* ctx) {
+    const u32 layout = rd32(ctx, SMHLAYOUT);
+    const u32 main = layout ? rd32(ctx, layout + LAYOUT_MAIN) : 0;
+    const u32 list = main ? rd32(ctx, main + LAYOUT_GROUPS) : 0;
+    const u32 count = main ? rd32(ctx, main + LAYOUT_GROUP_COUNT) : 0;
+    if (list == 0 || count == 0 || count > 0x2000) return false;
+    for (u32 i = 0; i < count; ++i) {
+        const u32 group = rd32(ctx, list + 4 * i);
+        if (group == 0) continue;
+        const u32 flags = rd32(ctx, group + GROUP_FLAGS);
+        if (!(flags & GROUP_SHOWN) || ((flags & GROUP_VIEW_MASK) >> GROUP_VIEW_SHIFT) != 0) continue;
+        if (std::find(std::begin(FULL_MENU_GROUPS), std::end(FULL_MENU_GROUPS), rd32(ctx, group)) !=
+            std::end(FULL_MENU_GROUPS)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// The rows each viewport with a region of its owner's was last given here, so that the region
 /// is moved once and not again on every call.
 struct OwnerRegion {
@@ -1043,6 +1106,30 @@ void UpdateRegion(RCtx* ctx, RFunc original) {
     }
     const u8 mode = rd8(ctx, viewport + VIEWPORT_MODE);
     if (mode == 0 || (mode >= 2 && mode <= 9)) {
+        static std::vector<u32> told_viewports;  // (research: the viewports a wider picture widens, once each)
+        if (told_viewports.size() < 24 &&
+            std::find(told_viewports.begin(), told_viewports.end(), viewport) == told_viewports.end()) {
+            told_viewports.push_back(viewport);
+            const u32 cam = rd32(ctx, SCAMERA_INSTANCE);
+            const s32 index = cam ? static_cast<s32>(viewport - (cam + SCAMERA_VIEWPORTS)) / static_cast<s32>(VIEWPORT_SIZE) : -1;
+            LogInfo("wide render: viewport {:08x} (index {}, mode {}, camera {:08x}) rows {}..{} widened", viewport, index,
+                    mode, rd32(ctx, viewport + VIEWPORT_CAMERA), rd32(ctx, viewport + VIEWPORT_Y0),
+                    rd32(ctx, viewport + VIEWPORT_Y1));
+        }
+        const u32 cam = mode == 0 ? rd32(ctx, SCAMERA_INSTANCE) : 0;
+        if (cam != 0 && viewport == cam + SCAMERA_VIEWPORTS && rd32(ctx, viewport + VIEWPORT_Y0) == 0 &&
+            rd32(ctx, viewport + VIEWPORT_Y1) == TOP_ROWS && FullMenuOnTop(ctx)) {
+            static bool told = false;  // (the main viewport under a shop's list: the console's 400 rows, centred)
+            if (!told) {
+                told = true;
+                LogInfo("wide render: a shop's list on the top screen: the 3D picture under it keeps the console's 400 "
+                        "rows, centred");
+            }
+            const u32 shift = (rows - TOP_ROWS) / 2;
+            wr32(ctx, viewport + VIEWPORT_Y0, shift);
+            wr32(ctx, viewport + VIEWPORT_Y1, shift + TOP_ROWS);
+            return;
+        }
         for (const u32 field : {VIEWPORT_Y0, VIEWPORT_Y1}) {
             const u32 y = rd32(ctx, viewport + field);
             if (y <= TOP_ROWS) {
@@ -1070,6 +1157,11 @@ void UpdateRegion(RCtx* ctx, RFunc original) {
     const u32 new_y1 = whole ? rows : y1 + shift;
     wr32(ctx, viewport + VIEWPORT_Y0, new_y0);
     wr32(ctx, viewport + VIEWPORT_Y1, new_y1);
+    if (static int told = 0; told < 40) {  // (which regions of their owners a wider picture moves: the smithy's preview...)
+        ++told;
+        LogInfo("wide render: viewport {:08x} (mode {}) its owner's region x {}..{} rows {}..{} -> rows {}..{}", viewport,
+                mode, rd32(ctx, viewport + VIEWPORT_Y0 - 4), rd32(ctx, viewport + VIEWPORT_Y1 - 4), y0, y1, new_y0, new_y1);
+    }
     if (it == owner_regions.end()) {
         owner_regions.push_back({viewport, new_y0, new_y1});
     } else {
@@ -1389,6 +1481,7 @@ bool WatchingQuestMap();                         // the quest's touch panels (be
 bool WatchingQuestItems();
 void NoteTouchScreenObject(float x, float y);
 void NoteHudObject(int object);                  // the game's state (below)
+float TouchMapShift();
 
 /// 0x00ae65a4(object, cDraw): uploads a layout object's translation and colour.
 void LayoutObjectConstants(RCtx* ctx, RFunc original) {
@@ -1442,7 +1535,7 @@ void LayoutObjectConstants(RCtx* ctx, RFunc original) {
     // grows to the left, y up)
     const int part = map_icon ? HUD_MAP : HUD_OBJECTS[object_index].part;
     const float dx = HUD_SIDE[part] * (rows != 0 ? (static_cast<float>(rows) - TOP_ROWS) / 2.0f : 0.0f) +
-                     options.hud_dx[part];
+                     options.hud_dx[part] - (part == HUD_MAP ? TouchMapShift() : 0.0f);
     const float dy = options.hud_dy[part];
     if (dx != 0 || dy != 0) {
         WriteF32(ctx, constants, ReadF32(ctx, constants) - dx);
@@ -1679,6 +1772,7 @@ std::atomic<u32> host_triggers{0};  // SetHostTriggers: ZL 0x400 and ZR 0x800, a
 void ItemBarHold(RCtx* ctx);  // (the item bar by touch, below)
 void LockShotStep(RCtx* ctx, u32 held);  // (a bow's or a bowgun's shot to the monster locked on, below)
 void QolPadStep(RCtx* ctx, u32 pad);  // (jM5557's comforts, below)
+void EventSkipStep(RCtx* ctx, u32 held);  // (A on an event scene, below)
 
 void MhPadUpdate(RCtx* ctx, RFunc original) {
     const u32 pad = ctx->r[0];
@@ -1709,6 +1803,8 @@ void MhPadUpdate(RCtx* ctx, RFunc original) {
     }
     ItemBarHold(ctx);
     QolPadStep(ctx, pad);
+    EventSkipStep(ctx, rd32(ctx, pad + SPAD_HELD));
+    Online::PadStep(ctx, rd32(ctx, pad + SPAD_HELD));  // (L / R at the hall's counter: online.cpp)
     LockShotStep(ctx, held);
     UpdateSkip(ctx);
     const bool offered = skip_offered.load(std::memory_order_relaxed);
@@ -1861,6 +1957,20 @@ u32 quest_start_held = 0;
 
 /// QuestFlow::startQuest(this).
 void StartQuest(RCtx* ctx, RFunc original) {
+    // (tests: MH4N_TEST_QUEST=<id>, the quest a departure starts in place of the one chosen, to reach one quest of a
+    // player's from a test save's known departure; never set for players)
+    static const u32 test_quest = [] {
+        const char* v = std::getenv("MH4N_TEST_QUEST");
+        return v != nullptr ? static_cast<u32>(std::strtoul(v, nullptr, 10)) : 0u;
+    }();
+    if (const u32 base = test_quest ? rd32(ctx, QUEST_FLOW_PARAMS) : 0; base != 0) {
+        const u32 p = base + 0x9788;
+        const u32 field = rd8(ctx, p + 0x18) ? 0x1a : rd8(ctx, p + 0x89) ? 0x8c : 0x3c;
+        if (rd16(ctx, p + field) != test_quest) {
+            LogInfo("test: quest {} started in place of {}", test_quest, rd16(ctx, p + field));
+            wr16(ctx, p + field, test_quest);
+        }
+    }
     const u32 holder = rd32(ctx, QUEST_HOLDER);
     const u32 id = NextQuestId(ctx);
     if (holder && id && quest_start_held < QUEST_HOLD_MAX_FRAMES && QuestLeftOut(ctx, holder, id)) {
@@ -1872,6 +1982,7 @@ void StartQuest(RCtx* ctx, RFunc original) {
         rc_hook_return(ctx);
         return;
     }
+    Online::QuestStarting(ctx, id);  // (the monsters' health for this quest's hunters: online.cpp)
     if (quest_start_held) {
         LogInfo("quest {}: started after {} more frames{}", id, quest_start_held,
                 quest_start_held >= QUEST_HOLD_MAX_FRAMES ? " (gave up)" : "");
@@ -2293,6 +2404,143 @@ void EffectsApply(RCtx* ctx) {
     effects_applied = want;
 }
 
+// ── Grass (MHXX's key, the MHGU port's Grass): uGrass2, a map area's grass field (its rGrass2), drawn from there into
+// every pass through render(this, cDraw*), slot 12, as the effects are; off, that slot points at uFilter's empty render,
+// as EffectsApply does, so nothing of the grass is drawn (the field still updates: the wind, the hunter's path through
+// it). The plants that are part of an area's model (uStage) stay. The vtable was found from the class's getDTI
+// (config/mt_classes.tsv, as screen-filters.md tells), USA v1.3.0: its draw is 0x00b0173c there, but that function
+// differs in USA v1.0 (no address in its map), so the draw is read from the vtable once, and the vtable is told by its
+// destructor (slot 1), which every version's map has. A vtable that doesn't hold it is left alone and logged once.
+GameAddr GRASS_VTABLE{0x00e6baf0};      // uGrass2
+GameAddr GRASS_DESTRUCTOR{0x00b02ed4};  // its slot 1
+u32 grass_render = 0;     // its slot 12 as the game has it (read the first time), 0 not yet
+int grass_applied = -1;   // (1 drawn, 0 left out, -1 not yet)
+bool grass_unknown = false;
+
+void GrassApply(RCtx* ctx) {
+    const int want = options.grass ? 1 : 0;
+    if (want == grass_applied || grass_unknown) {
+        return;
+    }
+    const u32 vtable = GRASS_VTABLE;
+    const u32 destructor = rd32(ctx, vtable + 0x04), slot = rd32(ctx, vtable + 0x30);
+    if (grass_render == 0 && destructor == GRASS_DESTRUCTOR && slot != EMPTY_RENDER && slot >= 0x00100000 &&
+        slot < vtable && (slot & 3) == 0) {
+        grass_render = slot;
+    }
+    if (grass_render == 0 || destructor != GRASS_DESTRUCTOR) {
+        grass_unknown = true;
+        LogInfo("grass: uGrass2's vtable {:08x} holds {:08x} and {:08x}, not its draw and destructor (another version of "
+                "the game): the Grass option does nothing", vtable, slot, destructor);
+        return;
+    }
+    wr32(ctx, vtable + 0x30, want ? grass_render : u32{EMPTY_RENDER});
+    if (grass_applied != -1 || !want) {
+        LogInfo("grass: the maps' grass fields {} (uGrass2, draw {:08x})", want ? "drawn" : "left out", grass_render);
+    }
+    grass_applied = want;
+}
+
+// ── A on an event scene (event_skip; MHXX's xx_comfort.cpp, the MHGU port's evskip.c). The game's event scenes (the
+// story's, the towns' and the Gathering Hall's: their rScheduler's path starts "event\", data\d*.arc, e*.arc and the
+// towns' v*_demo.arc) are uScheduler (or uMhScheduler) units, the same 0x58 bytes as in XX and the GU: its update
+// (slot 9, 0x001d7b14) adds the unit's delta (+0x14) times the speed (+0x3c, f32) to the frame (+0x34) unless paused
+// (+0x40), +0x41 1 loops, +0x54 the rScheduler (its path at +0x08). A press of A (sMhPad's held word, after its update)
+// sets every such scene that is neither paused nor looping to 30 times its speed: the rest of it plays in a moment,
+// and everything it does on its way and at its end still happens, in order. The units are sUnit's
+// ([0x010572f8]: +0x614 the lines, a line's first unit at +0x20 + 0x18 * line, a unit's next at +0x0c, as its draw
+// 0x006450cc walks them), told by their class's vtable.
+// A game object's pointer: the application heap, or the linear heap, where the units and their resources can be too
+// (MHXX's Guest::Heap)
+bool GuestObject(u32 p) {
+    return (p & 3) == 0 && ((p >= 0x08000000u && p < 0x10000000u) || (p >= 0x14000000u && p < 0x1c000000u) ||
+                            (p >= 0x30000000u && p < 0x40000000u));
+}
+float rdf32(RCtx* ctx, u32 a) {
+    const u32 v = rd32(ctx, a);
+    float f;
+    std::memcpy(&f, &v, 4);
+    return f;
+}
+void wrf32(RCtx* ctx, u32 a, float f) {
+    u32 v;
+    std::memcpy(&v, &f, 4);
+    wr32(ctx, a, v);
+}
+GameAddr SUNIT_INSTANCE{0x010572f8};
+constexpr u32 SUNIT_LINES = 0x614, SUNIT_LINE_FIRST = 0x20, SUNIT_LINE_SIZE = 0x18, UNIT_NEXT = 0x0c;
+GameAddr VT_SCHEDULER{0x00e5c77c};     // uScheduler
+GameAddr VT_MH_SCHEDULER{0x00e5edbc};  // uMhScheduler
+constexpr u32 SCHEDULER_FRAME = 0x34, SCHEDULER_SPEED = 0x3c, SCHEDULER_PAUSED = 0x40, SCHEDULER_LOOP = 0x41;
+constexpr u32 SCHEDULER_RESOURCE = 0x54, RESOURCE_PATH = 0x08;
+constexpr float EVENT_SKIP_SPEED = 30.0f;
+constexpr u32 PAD_A = 0x2000;
+u32 event_pad_last = 0;       // sMhPad's held word the last frame (A's press)
+std::set<std::pair<u32, std::string>> schedulers_logged;  // (trace_state: the schedulers seen, not logged again)
+
+std::string SchedulerPath(RCtx* ctx, u32 scheduler) {
+    const u32 res = rd32(ctx, scheduler + SCHEDULER_RESOURCE);
+    std::string path;
+    if (!GuestObject(res)) {
+        return path;
+    }
+    for (u32 k = 0; k < 96; ++k) {
+        const char ch = static_cast<char>(rd8(ctx, res + RESOURCE_PATH + k));
+        if (ch == 0) {
+            break;
+        }
+        path += ch;
+    }
+    return path;
+}
+
+void EventSkipStep(RCtx* ctx, u32 held) {
+    const bool pressed = (held & PAD_A) && !(event_pad_last & PAD_A);
+    event_pad_last = held;
+    const bool trace = options.trace_state && frames % 30 == 0;
+    if ((!options.event_skip || !pressed) && !trace) {
+        return;
+    }
+    const u32 units = rd32(ctx, SUNIT_INSTANCE);
+    if (!GuestObject(units)) {
+        return;
+    }
+    const u32 lines = std::min<u32>(rd32(ctx, units + SUNIT_LINES), 64);
+    static bool said = false;
+    if (trace && !said) {
+        said = true;
+        LogInfo("event_skip: sUnit {:08x}, {} lines (trace)", units, lines);
+    }
+    for (u32 line = 0; line < lines; ++line) {
+        u32 u = rd32(ctx, units + SUNIT_LINE_FIRST + SUNIT_LINE_SIZE * line);
+        for (int k = 0; GuestObject(u) && k < 8192; ++k, u = rd32(ctx, u + UNIT_NEXT)) {
+            const u32 vt = rd32(ctx, u);
+            if (vt != VT_SCHEDULER && vt != VT_MH_SCHEDULER) {
+                continue;
+            }
+            const std::string path = SchedulerPath(ctx, u);
+            if (trace && schedulers_logged.size() < 512 && schedulers_logged.emplace(u, path).second) {
+                LogInfo("scheduler {} (unit {:08x}, line {}{}): frame {:.0f}, speed {:.2f}, paused {}, looping {}", path, u, line,
+                        vt == VT_MH_SCHEDULER ? ", uMhScheduler" : "", rdf32(ctx, u + SCHEDULER_FRAME),
+                        rdf32(ctx, u + SCHEDULER_SPEED), rd8(ctx, u + SCHEDULER_PAUSED), rd8(ctx, u + SCHEDULER_LOOP));
+            }
+            if (path.compare(0, 6, "event\\") != 0) {
+                continue;
+            }
+            if (!options.event_skip || !pressed || rd8(ctx, u + SCHEDULER_LOOP) || rd8(ctx, u + SCHEDULER_PAUSED)) {
+                continue;
+            }
+            const float speed = rdf32(ctx, u + SCHEDULER_SPEED);
+            if (!(speed > 0.0f && speed < EVENT_SKIP_SPEED)) {
+                continue;
+            }
+            wrf32(ctx, u + SCHEDULER_SPEED, EVENT_SKIP_SPEED);
+            LogInfo("event_skip: A: the scene {} at {:.0f} times its speed (it was {:.2f}, frame {:.0f})", path,
+                    EVENT_SKIP_SPEED, speed, rdf32(ctx, u + SCHEDULER_FRAME));
+        }
+    }
+}
+
 // false for a library of another version made without its addresses (EUR v1.1.0 made before 1.0): the vtables EffectsApply
 // checks (at the first frame, before single-screen mode's step) don't hold what the port's addresses say, so
 // single-screen mode, which calls two of the game's functions, stays off
@@ -2406,6 +2654,56 @@ constexpr u64 ITEM_BAR_FRAMES = HUD_PART_FRAMES;
 void NoteHudObject(int object) {
     hud_object_drawn_at[object] = frames;
     hud_drawn_at[HUD_OBJECTS[object].part] = frames;
+}
+
+/// The map's box (HUD_OBJECTS' boxes of its objects drawn in the last frames, or its first object's) at the game's place.
+void MapPartBox(float box[4]) {
+    box[0] = box[1] = 1e9f, box[2] = box[3] = -1e9f;
+    int first = -1;
+    for (int i = 0; i < HUD_OBJECT_COUNT; ++i) {
+        const HudObject& o = HUD_OBJECTS[i];
+        if (o.part != HUD_MAP || o.x1 <= o.x0) continue;
+        if (first < 0) first = i;
+        if (hud_object_drawn_at[i] != 0 && frames - hud_object_drawn_at[i] <= HUD_PART_FRAMES) {
+            box[0] = std::min(box[0], o.x0), box[1] = std::min(box[1], o.y0);
+            box[2] = std::max(box[2], o.x1), box[3] = std::max(box[3], o.y1);
+        }
+    }
+    if (box[2] < box[0] && first >= 0) {
+        const HudObject& o = HUD_OBJECTS[first];
+        box[0] = o.x0, box[1] = o.y0, box[2] = o.x1, box[3] = o.y1;
+    }
+}
+
+/// (MHXX's touch arrangement, mhxn mhxx_hud.inc) hud_touch, the app's "Move the HUD for touch" while its touch controls
+/// show: the pixels the map goes left, out of the way of the right thumb's buttons at the top right (ZL, ZR, the
+/// camera's L, the Lock-on and Y: the app's places, out to 0.49 of the screen's height from its right edge and from 0.15
+/// to 0.51 of it down), while it stays in the picture's right half: the 20:9 and 19.5:9 phones (there the whole map
+/// of a hunting ground lay under ZL, L and the Lock-on). A narrower screen keeps it where the game puts it, the buttons
+/// over it, as before. The picture is the screen (wide_render at the screen's shape): one of the screen's
+/// heights is rows / widescreen of its columns. Worked out from the game's place alone (the map stays at it on a wide
+/// picture, HUD_SIDE), at the part's size: that is the map's own place there, and the player's offset moves it from it.
+/// Once a frame.
+float TouchMapShift() {
+    static u64 at = ~u64{0};
+    static float shift = 0.0f;
+    if (at == frames) return shift;
+    at = frames, shift = 0.0f;
+    const u32 rows = WideRows();
+    if (!options.hud_touch || rows == 0 || options.widescreen <= 0.0f) return shift;
+    float box[4];
+    MapPartBox(box);
+    if (box[2] <= box[0]) return shift;
+    const float R = static_cast<float>(rows), C = static_cast<float>(LCD_COLUMNS);
+    const float column = 0.49f * R / options.widescreen;
+    const float base = (R - TOP_ROWS) / 2.0f;  // (the console's 400 centred in the picture)
+    const float k = options.hud_size * options.hud_k[HUD_MAP];
+    const float ax = base + HUD_ANCHOR[HUD_MAP][0], ay = HUD_ANCHOR[HUD_MAP][1];
+    const float left = ax + (base + box[0] - ax) * k, right = ax + (base + box[2] + 1 - ax) * k;
+    const float top = ay + (box[1] - ay) * k, bottom = ay + (box[3] + 1 - ay) * k;
+    const float need = right - (R - column);
+    if (need > 0.0f && top < 0.51f * C && bottom > 0.15f * C && left - need >= 0.5f * R) shift = need;
+    return shift;
 }
 
 /// A pointer to a game object in the application heap (or 0).
@@ -2734,6 +3032,64 @@ void QolPadStep(RCtx* ctx, u32 pad) {
         QolHoldGather(ctx, pad, hunter, state);
     }
     QolCancel(ctx, pad, hunter, state);
+}
+
+// ── Eating and drinking faster (eat_fast; MHXX's key, the app's two eating cheats up to 1.0.2.5 as an option). What
+// those cheats wrote, between two frames, for this console's hunter: the Speed Eating skill (0xd1) in the last of the
+// hunter's 20 active skills ([hunter+0xe30]+0x2fc, u16 each, as 0x00d04f0c looks them up) while that one is empty, so
+// the game's own code gives a drink 1.7 times the speed and the meat 1.8 (0x00b3cec8, 0x00b4d7e8, 0x00b57b2c write the
+// hunter's motion speed, +0x39c); "faster" also turns a drink's 1.7 (mode 0, action 0x55) into 2.5. Off, the skill the
+// port put there is taken out again at once (the cheats' stayed until the next quest).
+constexpr u32 STATE_LAST_SKILL = 0x322;     // u16: the last of the hunter's active skills (0x2fc .. 0x322)
+constexpr u16 SKILL_SPEED_EATING = 0xd1;
+constexpr u32 STATE_MOTION_SPEED = 0x39c;   // f32: the hunter's motion speed
+constexpr u16 ACTION_DRINK = 0x55;          // (mode 0) a drink
+constexpr u32 SPEED_1 = 0x3f800000, SPEED_1_7 = 0x3fd9999a, SPEED_2_5 = 0x40200000;  // (f32 bits, the game's literals)
+u32 eat_state = 0;   // the hunter's state object whose last skill the port filled, 0 none
+int eat_logged = 0;  // (1: this drink's speed was logged)
+
+void EatFastStep(RCtx* ctx) {
+    int weapon = -1;
+    const u32 hunter = LocalHunter(ctx, &weapon);
+    const u32 state = hunter ? rd32(ctx, hunter + HUNTER_STATE) : 0;
+    if (!HeapPointer(state)) {
+        eat_state = 0;
+        return;
+    }
+    if (options.eat_fast <= 0) {
+        if (eat_state == state && rd16(ctx, state + STATE_LAST_SKILL) == SKILL_SPEED_EATING) {
+            wr16(ctx, state + STATE_LAST_SKILL, 0);
+            LogInfo("eat_fast: off, the Speed Eating the port gave the hunter taken out");
+        }
+        eat_state = 0;
+        return;
+    }
+    if (rd16(ctx, state + STATE_LAST_SKILL) == 0) {  // (as the cheats did: again whenever the game empties it)
+        wr16(ctx, state + STATE_LAST_SKILL, SKILL_SPEED_EATING);
+        if (eat_state != state) {
+            LogInfo("eat_fast: the hunter eats and drinks as with Speed Eating{}",
+                    options.eat_fast >= 2 ? ", drinks faster still" : "");
+        }
+        eat_state = state;
+    }
+    const bool drinking = rd8(ctx, state + STATE_MODE) == 0 && rd16(ctx, state + STATE_MODE_ACTION) == ACTION_DRINK;
+    if (!drinking) {
+        eat_logged = 0;
+        return;
+    }
+    const u32 bits = rd32(ctx, state + STATE_MOTION_SPEED);
+    if (options.eat_fast >= 2 && bits == SPEED_1_7) {
+        wr32(ctx, state + STATE_MOTION_SPEED, SPEED_2_5);
+        if (!eat_logged) {
+            LogInfo("eat_fast: a drink at 2.5 times the speed (Speed Eating's 1.7)");
+            eat_logged = 1;
+        }
+    } else if (!eat_logged && options.trace_state && bits != SPEED_1) {
+        float speed;
+        std::memcpy(&speed, &bits, 4);
+        LogInfo("eat_fast: a drink at {:.2f} times the speed", speed);
+        eat_logged = 1;
+    }
 }
 
 // "No Time Limit on Rewards Screen": the rewards screen's update (0x00acccd0, called by 0x0065c590 with the object at
@@ -3240,7 +3596,7 @@ void UpdateGameState(RCtx* ctx) {
         // included, as the area map's, which the game places with one: -272, -16 on the expedition)
         const u32 rows = EdgeRows();
         const float tx = -(HUD_SIDE[k] * (rows != 0 ? (static_cast<float>(rows) - TOP_ROWS) / 2.0f : 0.0f) +
-                           options.hud_dx[k]);
+                           options.hud_dx[k] - (k == HUD_MAP ? TouchMapShift() : 0.0f));
         const float ty = -options.hud_dy[k];
         const float dx = (width - TOP_ROWS) / 2.0f - tx, dy = -ty;
         // (1.0.2) at its size, toward its anchor (which moves with it); hidden, not shown (no item bar to tap, no
@@ -3873,6 +4229,7 @@ constexpr Hook HOOKS[] = {
     {0x0065c18c, "aQuest::playing", QuestPlaying},
     {0x00ae65a4, "nLayout::objectConstants", LayoutObjectConstants},
     {0x00b92e24, "QuestHud::updatePanels", QuestPanels},
+    {0x00827524, "uEnemy::netReceive", Online::EmReceive},
     {0x002bc238, "uBloomFilter::render", FilterRender},
     {0x003b0804, "uMotionBlurFilter::render", FilterRender},
     {0x001b0890, "uDOFFilter::render", FilterRender},
@@ -3928,6 +4285,7 @@ std::vector<std::string> Install(const RCodeInfo& info) {
 #endif
     WeaponTree::Reset();
     WeaponTree::SetLog([](const std::string& line) { LogInfo("{}", line); });
+    Online::Install(&P(), [](const std::string& line) { LogInfo("{}", line); });
     options = LoadOptions(log);
     // (gather.cpp calls the game's functions only when this library has them at this version's addresses)
     if (const std::string why = Gather::Check(info); !why.empty()) log.push_back(why);
@@ -4108,6 +4466,15 @@ std::vector<std::string> Install(const RCodeInfo& info) {
     }
     if (!options.effects) {
         log.push_back("the game's particle effects off");
+    }
+    if (!options.grass) {
+        log.push_back("the maps' grass off");
+    }
+    if (!options.event_skip) {
+        log.push_back("event scenes: A does not skip them");
+    }
+    if (options.eat_fast) {
+        log.push_back(options.eat_fast >= 2 ? "eating as with Speed Eating, drinks faster still" : "eating as with Speed Eating");
     }
     if (options.trace_state) {
         log.push_back("tracing the game's state (menus, the weapon, the item bar)");
@@ -4294,17 +4661,20 @@ bool SetOption(const std::string& key, const std::string& value) {
     if (Gather::SetOption(key, value)) {  // gather_all, gather_trace (and the tests' gather_test): at the next frame
         return true;
     }
+    if (Online::SetOption(key, value)) {  // monster_hp_*, online_trace: from the next quest on
+        return true;
+    }
     // the options the hooks read each time they run; the others are applied once at start-up
     static constexpr std::string_view live[] = {
         "fps", "refresh_rate", "steady", "dither", "stereo_3d", "antialiasing", "fov", "render_flags_set", "render_flags_clear",
         "kick",
         "target", "skip", "skip_panel", "skip_hint", "skip_end", "skip_end_hold", "touch_overlay",
         "quest_overlay", "target_overlay",
-        "hud_edges", "hud_anchor", "trace_frames", "trace_layout", "trace_panels", "bloom", "motion_blur",
+        "hud_edges", "hud_touch", "hud_anchor", "trace_frames", "trace_layout", "trace_panels", "bloom", "motion_blur",
         "depth_of_field", "radial_blur", "haze", "trace_filters", "trace_state", "item_bar", "hud_probe", "hud_size",
         "qol_hold_gather", "qol_flex_cancel", "qol_sharpen_cancel", "qol_rewards_no_limit", "rewards_send_all",
         "supply_box_wait",
-        "single_screen", "effects", "quick_items", "bow_aim"};
+        "single_screen", "effects", "grass", "event_skip", "eat_fast", "quick_items", "bow_aim"};
     if (std::find(std::begin(live), std::end(live), key) == std::end(live) && HudPartIndex(key) < 0) {
         return false;
     }

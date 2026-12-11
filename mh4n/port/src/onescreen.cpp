@@ -429,6 +429,42 @@ std::string Frame(RCtx* ctx, bool on, bool wide) {
         if (rd32(ctx, group + GROUP_FLAGS) & GROUP_SHOWN) shown[n] = true;
         if (Table::kNames[n].block != 0xFFFF) placed.emplace_back(group, Table::kNames[n].block);
     }
+    // (MH4N_ONESCREEN_TRACE=2: the log also lists the groups shown, by name hash, with the screen each is drawn on and a
+    // p where the table places it, whenever that list changes: the first 300 times. To name a menu's groups on the PC
+    // runner; tools/onescreen_table.py's layouts give the names of the hashes)
+    static const bool trace_groups = [] {
+        const char* v = std::getenv("MH4N_ONESCREEN_TRACE");
+        return v != nullptr && std::atoi(v) >= 2;
+    }();
+    if (trace_groups) {
+        static std::string last_list;
+        static int lists = 0;
+        std::vector<std::pair<u32, u32>> on;  // (hash, group)
+        for (u32 i = 0; i < count; ++i) {
+            const u32 group = rd32(ctx, list + 4 * i);
+            if (group == 0 || !(rd32(ctx, group + GROUP_FLAGS) & GROUP_SHOWN)) continue;
+            on.emplace_back(rd32(ctx, group), group);
+        }
+        std::sort(on.begin(), on.end());
+        std::string key, text;
+        for (const auto& [hash, group] : on) {  // (hash:screen, p placed, @ its position: + 0x28, layout units)
+            const int n = NameIndex(hash);
+            const bool is_placed = n >= 0 && Table::kNames[n].block != 0xFFFF;
+            const std::string one = fmt::format(" {:08X}:{}{}", hash, (rd32(ctx, group + GROUP_FLAGS) & VIEW_MASK) >> VIEW_SHIFT,
+                                                is_placed ? "p" : "");
+            key += one;
+            text += one + fmt::format("@{:.0f},{:.0f}", F(ctx, group + 0x28), F(ctx, group + 0x2c));
+        }
+        static int settle = -1;  // (and a second of frames later, once, where they slid to)
+        if (key != last_list && lists < 300) {  // (a new list: its groups' positions as they are then)
+            last_list = key;
+            ++lists;
+            settle = 60;
+            line += fmt::format("{}one screen: shown{}", line.empty() ? "" : "; ", text);
+        } else if (settle > 0 && --settle == 0) {
+            line += fmt::format("{}one screen: a second later{}", line.empty() ? "" : "; ", text);
+        }
+    }
     if (const int n = NameIndex(PSEUDO_PROMPT); n >= 0) {
         shown[n] = rd8(ctx, PROMPT_OWNER + PROMPT_BOUND) != 0 && rd8(ctx, PROMPT_OWNER + PROMPT_KIND0) == 3 &&
                    rd8(ctx, PROMPT_OWNER + PROMPT_KIND1) == 6;

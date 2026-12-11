@@ -525,6 +525,9 @@ static inline const char* settings_text(int language, const char* english) {
         {"Move to skip the flex", "Moverse corta la pose"},
         {"B cancels sharpening", "B cancela el afilado"},
         {"No time limit on rewards", "Recompensas sin tiempo"},
+        {"Skip scenes with A", "Saltar escenas con A"},
+        {"Monster health", "Vida de los monstruos"},
+        {"Eat and drink faster", "Comer y beber más rápido"},
         {"Added %d cheat(s) from %s. They are off: turn on the ones you want, then save.",
          "Se agregaron %d truco(s) de %s. Están apagados: activa los que quieras y luego guarda."},
         // Menu Options
@@ -754,6 +757,7 @@ static inline const char* settings_text(int language, const char* english) {
         {"Touch controls hidden: long-press an empty spot to show them again.", "Controles táctiles ocultos: mantén apretado un lugar vacío para volver a verlos."},
         {"You can turn this off in Settings › Controls › Touch controls.", "Puedes desactivarlo en Opciones › Controles › Controles táctiles."},
         {"Long press hides the controls", "Pulsación larga oculta los controles"},
+        {"Move the HUD for touch", "Acomodar el HUD para el táctil"},
         {"Slide between buttons: both pressed", "Deslizar entre botones: los dos apretados"},
         {"Camera smoothing", "Suavizado de la cámara"},
         {"Pictures (.png, .bmp)", "Imágenes (.png, .bmp)"},

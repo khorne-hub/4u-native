@@ -601,6 +601,8 @@ static unsigned long long perf_prev_ticks, perf_prev_majflt;
 
 // utime + stime and majflt of a /proc stat file ("pid (comm) state ...": comm may hold spaces and parentheses, so the
 // fields are counted from the last ')'); `name`: comm, at most 15 bytes. false: unreadable.
+int mh4n_guest_last_call(unsigned *lr, unsigned *thread_id);  // (the runtime's: memory/fault.cpp)
+
 static bool perf_stat(const char *path, char name[16], unsigned long long *ticks, unsigned long long *majflt) {
     char buf[512];
     int fd = open(path, O_RDONLY | O_CLOEXEC);
@@ -675,6 +677,23 @@ static void perf_watch(void) {
             len += snprintf(line + len, sizeof line - (size_t)len, "%s %s%s %.2f", shown == 0 ? ":" : ",", by_name[best].name,
                             count, by_name[best].ticks / hz / secs);
             by_name[best].threads = 0;  // (shown)
+        }
+        // (fix1208: a minute with no game frame while the game's thread was busy - a Moto G9 in a room, a minute at 0 FPS
+        // with mh4u-game at 99 % - says where the game's guest thread is: its LR at the last call boundary, five times
+        // 20 ms apart, so a log tells a loop from a wait)
+        double game_busy = 0;
+        for (int k = 0; k < names; k++) {
+            const size_t l = strlen(by_name[k].name);
+            if (l >= 5 && strcmp(by_name[k].name + l - 5, "-game") == 0) game_busy = by_name[k].ticks / hz / secs;
+        }
+        if (frames == perf_prev_frames && game_busy > 0.5 && len < (int)sizeof line - 80) {
+            len += snprintf(line + len, sizeof line - (size_t)len, "; no frame: the game's guest thread at");
+            for (int s = 0; s < 5; s++) {
+                unsigned lr = 0, tid = 0;
+                if (s) usleep(20000);
+                if (mh4n_guest_last_call(&lr, &tid))
+                    len += snprintf(line + len, sizeof line - (size_t)len, " %u:%08x", tid, lr);
+            }
         }
         char phone[192], intervals[160];
         perf_phone_state(phone, sizeof phone);

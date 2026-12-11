@@ -212,10 +212,12 @@ public class GameFolderActivity extends Activity {
                         + "Créala de nuevo con la herramienta de esta versión y copia las dos a la carpeta."
                       : "This " + LIBRARY + " has no " + ID + " beside it: it was made with an older version of the tool. "
                         + "Make it again with this version's tool and copy both files to the folder.")
-                : (es ? "Esta " + LIBRARY + " es de otra versión de la app. Créala de nuevo con la herramienta de esta versión "
-                        + "y copia las dos (" + LIBRARY + " y " + ID + ") a la carpeta."
-                      : "This " + LIBRARY + " is from another version of the app. Make it again with this version's tool and "
-                        + "copy both files (" + LIBRARY + " and " + ID + ") to the folder.");
+                : (es ? "Esta " + LIBRARY + " es de otra versión de la app: pasa al actualizar, porque cada versión trae su propio "
+                        + "código del juego. Toca Crear en este teléfono para hacerla de nuevo (tu partida no se toca), o créala "
+                        + "en una PC con la herramienta de esta versión y copia las dos (" + LIBRARY + " y " + ID + ") a la carpeta."
+                      : "This " + LIBRARY + " is from another version of the app: it happens after an update, as each version "
+                        + "brings its own game code. Tap Build on this phone to make it again (your save isn't touched), or "
+                        + "make it on a PC with this version's tool and copy both files (" + LIBRARY + " and " + ID + ") to the folder.");
     }
 
     private boolean ready(File dir) {
@@ -599,7 +601,7 @@ public class GameFolderActivity extends Activity {
         status.setTextColor(GOLD);
         status.setText(es ? "Comprobando los archivos..." : "Checking the files...");
         new Thread(() -> {
-            String wrong = null;
+            String wrong = null, unusable = null;
             File[] c = contents(picked);
             if (c[0] == null && c[1] == null)
                 wrong = es ? "En " + picked.getName() + " no están el juego ni su actualización. Elige la carpeta que los tiene."
@@ -610,6 +612,8 @@ public class GameFolderActivity extends Activity {
             else if (c[1] == null)
                 wrong = es ? "Falta la actualización 1.3.0 (.cia, descifrada), al lado del juego."
                            : "The 1.3.0 update (.cia, decrypted) is missing, beside the game.";
+            else if ((unusable = dump.unusable(c[0])) != null || (unusable = dump.unusable(c[1])) != null)
+                wrong = unusable;  // (encrypted or cut short: said before a build of hours, fix1208)
             else if (c[2] == null)
                 wrong = es ? "Falta " + LIBRARY + " en esa carpeta. Créalo en este teléfono (Crear en este teléfono) o en una PC con la herramienta de la guía."
                            : LIBRARY + " is missing from that folder. Make it on this phone (Build on this phone) or on a PC with the guide's tool.";
@@ -619,7 +623,7 @@ public class GameFolderActivity extends Activity {
             else
                 wrong = libraryVersionProblem(c[2]);
             // (the game and its update are there, the library isn't usable: it can be made here)
-            final File buildable = wrong != null && c[0] != null && c[1] != null ? picked : null;
+            final File buildable = wrong != null && unusable == null && c[0] != null && c[1] != null ? picked : null;
             if (wrong == null) {
                 try {
                     dump.prepare(c[0], c[1], gameDir());

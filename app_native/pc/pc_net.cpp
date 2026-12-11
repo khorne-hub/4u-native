@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <vector>
 
 #include "app_settings.h"
 #include "pc_discord.h"
@@ -154,6 +155,22 @@ void live_steps(unsigned, SDL_Window* window) {
         SDL_PushEvent(&e);
     };
     if (finger_up != 0 && frame >= finger_up) finger(false, finger_x, finger_y), finger_up = 0;
+    // (fix1208, tests of the touch controls' slides) FINGER <n> down|move|up <x> <y> [ms]: finger n (0..9) at x, y
+    // (fractions of the window), that many ms after the line is read: lines read together make a timed gesture
+    struct Due {
+        Uint64 at;
+        SDL_Event e;
+    };
+    static std::vector<Due> due;
+    for (auto it = due.begin(); it != due.end();) {
+        if (SDL_GetTicks() >= it->at) {
+            it->e.tfinger.timestamp = SDL_GetTicksNS();
+            SDL_PushEvent(&it->e);
+            it = due.erase(it);
+        } else {
+            ++it;
+        }
+    }
     if (path == nullptr || *path == 0 || frame < next_look) return;
     next_look = frame + 6;
     std::ifstream in(path, std::ios::binary);
@@ -189,6 +206,17 @@ void live_steps(unsigned, SDL_Window* window) {
             finger_x = static_cast<float>(std::atof(a.c_str())), finger_y = static_cast<float>(std::atof(b.c_str()));
             finger(true, finger_x, finger_y);
             finger_up = frame + static_cast<Uint64>(std::max(2, std::atoi(c.c_str())));
+        } else if (what == "FINGER") {  // FINGER <n> down|move|up <x> <y> [ms]
+            std::string x, y, ms;
+            w >> x >> y >> ms;
+            SDL_Event e{};
+            e.type = b == "down" ? SDL_EVENT_FINGER_DOWN : b == "move" ? SDL_EVENT_FINGER_MOTION : SDL_EVENT_FINGER_UP;
+            e.tfinger.touchID = 7;
+            e.tfinger.fingerID = 100 + std::atoi(a.c_str());
+            e.tfinger.x = static_cast<float>(std::atof(x.c_str())), e.tfinger.y = static_cast<float>(std::atof(y.c_str()));
+            e.tfinger.pressure = b == "up" ? 0.0f : 1.0f;
+            e.tfinger.windowID = SDL_GetWindowID(window);
+            due.push_back({SDL_GetTicks() + static_cast<Uint64>(std::max(0, std::atoi(ms.c_str()))), e});
         } else if (what == "MENU") {
             ui_open_settings();
             pc_settings_test_page(a);
