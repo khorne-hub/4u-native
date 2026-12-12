@@ -46,6 +46,7 @@
 #include "first_run.h"
 #include "frame_gen.h"
 #include "fsr1.h"
+#include "vignette.h"
 #include "present_pacing.h"
 #include "mh4n/pacing_trace.h"
 #include "game_options.h"
@@ -986,7 +987,7 @@ void PresentStats(u32 game_frame) {
 void ApplyFsr1() {
     const bool ps1 = app_setting_bool("Graphics", "Ps1Filter", false) ||
                      app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK;
-    fsr1_set(app_setting("Graphics", "Upscale", "smooth") == "fsr1" && !ps1,
+    fsr1_set(ps1 ? UPSCALE_OFF : fsr1_mode_of(app_setting("Graphics", "Upscale", "smooth").c_str()),  // (v11: SGSR 1 too)
              std::clamp(app_setting_int("Graphics", "Fsr1Sharpness", 80), 0, 100) / 100.0f);
 }
 // The top screen into `dst` with FSR 1 (fsr1_draw), the middle of the picture when a narrower window shows that
@@ -1284,6 +1285,7 @@ int main(int argc, char* argv[]) {
         shared_screens_set_ps1(app_setting_bool("Graphics", "Ps1Filter", false),
                                app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK);
         ApplyFsr1();  // (1.0.2: FSR 1 on the top screen, off as it comes)
+        vignette_set(app_setting_int("Colour", "Vignette", 0));  // (v11: off as it comes, vignette.h)
     }
 
     // the game, on its own thread
@@ -1306,7 +1308,7 @@ int main(int argc, char* argv[]) {
             args.push_back(std::to_string(std::clamp(std::atoi(volume.c_str()), 0, 100)));
         }
         if (const std::string scale = app_setting("Graphics", "RenderScale"); !scale.empty())
-            render_percent = std::clamp(std::atoi(scale.c_str()), 0, 100);
+            render_percent = std::clamp(std::atoi(scale.c_str()), 0, kRenderScaleMax);
         if (app_setting("Graphics", "RenderThread", "on") == "off") render_thread = "off";
         const int scale_times = render_scale_used(render_percent, false);
         std::fprintf(stderr, "[Info] App: 3D resolution %d %% of %dx%d: %dx the 3DS's\n", render_percent, screen_w, screen_h,
@@ -1632,6 +1634,7 @@ int main(int argc, char* argv[]) {
             shared_screens_set_ps1(app_setting_bool("Graphics", "Ps1Filter", false),
                                    app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK);
             ApplyFsr1();
+            vignette_set(app_setting_int("Colour", "Vignette", 0));
         }
         layout = ComputeLayout(win_w, win_h, static_cast<u32>(top_view.width), static_cast<u32>(top_view.height),
                                static_cast<u32>(bottom_view.width), static_cast<u32>(bottom_view.height), bottom_shown, display);
@@ -1801,6 +1804,7 @@ int main(int argc, char* argv[]) {
                 } else {
                     shared_screens_draw(made_view, top, win_w, win_h);
                 }
+                vignette_draw(renderer, layout.top);  // (v11: [Colour] Vignette, vignette.h)
                 if (layout.bottom_shown) shared_screens_draw(bottom_view, layout.bottom, win_w, win_h, layout.bottom_alpha);
                 if (hdr) pc_hdr_overlay(renderer);
                 ui_frame(win_w, win_h, UiScreens{layout.top_full, layout.bottom, layout.bottom_shown}, true);
@@ -1828,6 +1832,7 @@ int main(int argc, char* argv[]) {
                 shared_screens_draw(top_view, top, win_w, win_h);
             }
         }
+        vignette_draw(renderer, layout.top);  // (v11: [Colour] Vignette, vignette.h)
         if (layout.bottom_shown) {
             if (town_large) {
                 SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);

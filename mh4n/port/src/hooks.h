@@ -152,6 +152,13 @@ struct GameState {
     int items_wide = 0;         // 1 the panel's wide form: that slot and the one beside it (slot + 3)
     int touch_items_slot = -1;  // the same panel on the touch screen now whatever quick_items says (the PC's keys tap
     int touch_items_wide = 0;   // its items): its slot while a quest's small panels are up, -1 none; its wide form
+    // (1.1) the single screen (onescreen.cpp Status): the touch screen's Confirm and Back (ui006_button00, 01) drawn on
+    // the top screen now: 1 yes, 0 no, -1 the mode off (or a code mod's single screen, which draws its own); its help
+    // line (ui006_help00) drawn there: one_screen_help 1, at one_screen_help_rect (left, top, right, bottom: fractions
+    // of the top screen's picture). The app's Confirm and Back plates come while the buttons are not there, beside it
+    int one_screen_buttons = -1;
+    int one_screen_help = 0;
+    float one_screen_help_rect[4] = {};
     std::uint32_t frame = 0;    // the game's frame counter when this was worked out
     struct HudPart {
         int shown = 0;          // 1 drawn in the last frames

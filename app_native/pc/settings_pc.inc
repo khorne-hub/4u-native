@@ -9,7 +9,7 @@ void pc_draft_load(PcDraft& d) {
     d.fullscreen_mode = app_setting("Display", "FullscreenMode");
     d.vsync = app_setting_bool("Graphics", "VSync", true);
     const std::string up = app_setting("Graphics", "Upscale", "smooth");
-    d.upscale = up == "sharp" ? 1 : up == "nearest" ? 2 : up == "fsr1" ? 3 : 0;  // (1.0.2: FSR 1 too, the Upscale filter)
+    d.upscale = up == "sharp" ? 1 : up == "nearest" ? 2 : up == "fsr1" ? 3 : up == "sgsr" ? 4 : 0;  // (1.0.2: FSR 1 too; v11: SGSR 1)
     const std::string stats = app_setting("Graphics", "PcStats", "");
     d.stats = stats == "full" ? 2 : stats == "basic" ? 1 : stats == "off" ? 0 : app_setting_bool("Graphics", "FpsCounter", false) ? 1 : 0;
     d.hud_anchor = game_option_get("hud_anchor", "whole");
@@ -21,13 +21,13 @@ void pc_draft_load(PcDraft& d) {
 
 void pc_draft_save(const PcDraft& d, const PcDraft& o) {
     static const char* const kModes[] = {"borderless", "windowed", "fullscreen"};
-    static const char* const kUpscale[] = {"smooth", "sharp", "nearest", "fsr1"};
+    static const char* const kUpscale[] = {"smooth", "sharp", "nearest", "fsr1", "sgsr"};
     static const char* const kStats[] = {"off", "basic", "full"};
     app_setting_set("Display", "WindowMode", kModes[std::clamp(d.window_mode, 0, 2)]);
     if (d.window_mode != 1) app_setting_set("Display", "FullscreenKind", kModes[std::clamp(d.window_mode, 0, 2)]);
     app_setting_set("Display", "FullscreenMode", d.fullscreen_mode);
     app_setting_set("Graphics", "VSync", d.vsync ? "on" : "off");
-    app_setting_set("Graphics", "Upscale", kUpscale[std::clamp(d.upscale, 0, 3)]);
+    app_setting_set("Graphics", "Upscale", kUpscale[std::clamp(d.upscale, 0, 4)]);
     app_setting_set("Graphics", "PcStats", kStats[std::clamp(d.stats, 0, 2)]);
     app_setting_set("Graphics", "Gpu", d.gpu);
     app_setting_set("Colour", "HDR", d.hdr ? "on" : "off");
@@ -148,6 +148,7 @@ void pc_rows_stats(std::vector<Row>& r) {
                           "Completo agrega una línea sobre la GPU (uso, frecuencia, memoria de video) y otra sobre la CPU "
                           "(el uso y la memoria del juego, la frecuencia del procesador). Windows no deja que un programa "
                           "lea la temperatura de la CPU.");
+    fps_size_row(r);  // (v11: its size, as MHGU's)
 }
 void pc_reset_stats() {
     s.draft.pc.stats = 0;

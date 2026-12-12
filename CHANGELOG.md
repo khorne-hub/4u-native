@@ -2,6 +2,94 @@
 
 [Español más abajo](#español)
 
+## 1.1
+
+Install over 1.0.2.7. **No need to build the game code again.**
+
+1.1 brings the suggestions chosen from #mh-suggestions and the fixes for what you reported in #mh-bug-reports after
+1.0.2.7. The code library is the same as 1.0.2.6's and 1.0.2.7's. On a phone, install it over the app you have: your
+save, your settings, your control profiles and your library stay as they are. On PC, unzip `MH4U-PC-1.1.zip` over your
+MH4U folder: the game code you built still works, and your save stays in `%APPDATA%\MH4U`.
+
+### New: controls
+
+- **A picture on every button:** the menu pad's tabs (L and R) and SELECT take a picture too, and the editor moves and
+  sizes the tabs and SELECT one by one.
+- **Picture sets, by name and by weapon:** a picture named after a button goes on that button by itself when you add it:
+  `<button>.png`, such as `attack.png`, `dodge.png`, `guard.png`, `sheathe.png`, `stick.png`, `stick_knob.png`,
+  `menupad.png`, `ml.png` or `combo1.png` (the editor's **Picture** window shows each button's name). With a weapon in
+  front, `<weapon>-<button>.png`, it shows only with that weapon in hand: `gs`, `ls`, `sns`, `db`, `hammer`, `hh`,
+  `lance`, `gl`, `sa`, `cb`, `ig`, `lbg`, `hbg`, `bow` (for example `gs-attack.png`, `bow-fire.png`). On Android the
+  pictures screen adds a whole folder at once; on PC you pick several files. The names are the same in the MHGU, MHXX,
+  MH4U and MH3U ports, so a set can be shared; export a profile to share it with its pictures.
+- **Letters over a picture:** each button's **Letters** (in the **Picture** window) draws its letters, such as "A+X",
+  over your picture.
+- **Named control profiles:** a profile's page has **Name**, and the name shows in the lists (Bow, Lance, Emulator...).
+- **Auto-run button** (gear, **Controls**, **Buttons on the screen**, off as it comes): a tap starts a run that keeps
+  going by itself; another tap, the stick, the weapon or a menu ends it.
+- **ZR opens the chat in towns:** the touch ZR in a town opens the chat with the keyboard up, to write a line at once.
+  In a quest it is still the kick.
+- **The menu pad at the controls' opacity:** in single-screen mode the menu pad and its tabs were drawn a third as
+  strong over the game's menus, hard to see.
+- **Confirm and Back in menus** (gear, **Controls**, **Buttons on the screen**, on as it comes): with a menu of the
+  game's open and the touch screen hidden, two plates, **Back (B)** and **Confirm (A)**. They don't show where the
+  screen already has those buttons; with this port's one screen they go at the bottom left, beside its help line.
+
+### New: graphics
+
+- **SGSR 1** in the **Upscale filter** (gear, **Graphics & Audio**): Snapdragon Game Super Resolution 1 scales the top
+  screen up in a single pass, lighter than FSR 1, on any GPU. **SGSR 1 sharpness** sets how sharp its edges are (80 %
+  as it comes). On a phone the filter also has **Sharp pixels**, as on PC.
+- **3D resolution above the screen's:** 125, 150 and 200 % (supersampling), shown in red with a note: more GPU and
+  memory; it can lower the FPS, heat the phone or close the game, at your own risk.
+- **Vignette** (gear, **Graphics & Audio**, **Colour**, off as it comes): the top screen's corners darker, 0 to 100.
+  Never over the touch screen or the app's menu.
+- **Heat limit** (Android; gear, **Graphics & Audio**, and on the builder's screen, the same setting): **Normal**, as it
+  comes, for phones, or **High (fan)**, with a warning, only for devices with a fan such as gaming handhelds. With High
+  the game keeps its threads off the power-saving cores and raises the clocks sooner, and the phone build goes one heat
+  step further and pauses with the battery at 52 °C instead of 47 °C. On a phone without a fan it can get too hot and
+  drain the battery faster.
+- **FPS counter size:** Small, Medium (as it comes) or Large, as in the MHGU port.
+
+### New: hunting aids, online, your files
+
+- **Weapon tree: show what's ahead** (gear, **Graphics & Audio**, **Screen and HUD**, **Hunting aids**, off as it
+  comes): the weapon tree names every upgrade of the line, with its stats and materials, instead of a "?" after the
+  next step.
+- **Invite from the chat:** the chat's options (its gear) have **Invite to this room**, and your friends join with one
+  tap. **Join this room** shows only on lines of this game, and the chat names the games the same way in the four ports.
+- **A question about mods before going online** (gear, **Multiplayer**, **Warn about mods**, on as it comes): once a
+  session, before you join or host a room or a hub, it names the mods and cheats you have on (the other hunters see
+  what they change): **Turn off the cheats and go on**, **Go on with them** or **Cancel**. It never stops you from
+  playing online.
+- **The chat window** is sized from either bottom corner, each one a thumb's size.
+- **Your save backed up** (Android): at the first start after an install or an update, and once a day while your save
+  is in the app's own folder (an uninstall deletes that one), a copy of it goes to `Documents/MH4U/backups` (without
+  access to that folder, to the app's `save_backups`). The last 5 of each kind are kept.
+- **Visible folder** (Android; on the builder's screen): `Documents/MH4U`, or a folder you choose, keeps the builder's
+  downloads (`tools`: Python and Zig are not downloaded again after **Delete the tools**, a reinstall, or on another
+  phone with a copy of the folder), copies of the logs (`logs`) and your save's backups (`backups`). Android/data can't
+  be opened on most phones; this folder opens with any file manager. It needs access to all files (Android 11 and
+  newer) or the storage permission (Android 10 and older); without it everything stays in the app's folder, as before.
+
+### Fixed
+
+- **The phone's keyboard closed the game on Android 10 and 11** (the chat, a local hub's name, the character's name):
+  the first key called something Android only has from 12 on. To be confirmed on those phones.
+- **Map a controller:** while it was being mapped, the controller's A worked as Back and its B chose Skip. The menu no
+  longer reads the controller you are mapping.
+- **30 FPS felt choppy on Android 12 and newer:** the app asked the screen for 30 Hz, and some phones then went between
+  30 and 60 Hz now and then. It never asks for less than 60 Hz now, as the display mode the app picks.
+- **Adreno 610 slower since 1.0.2.7 (30 → 20 FPS):** the Adreno fix's 3x floor applies only with its V@05xx drivers,
+  where the GPU got lost; with a newer driver (V@0615) the 3D resolution is the one you choose. The log says the driver.
+- **Online, Sync small monsters:** each small monster gets its own state back as you walk out of an area, 5 to 35
+  frames before the game lets them go (before, when the area changed, which could be too late). To be confirmed by the
+  players who still saw the crash online.
+- **One screen, a crash in a hunt** ("interpreting 005DEB68 ... not recompiled code", issues #114 and #115): the one
+  screen called a function of the game that a code library may not have. Now it only calls the ones the library has,
+  and the log says so.
+- **The builder's screen and the notices:** a button's label is no longer cut off; the button grows with it.
+
 ## 1.0.2.7
 
 1.0.2.7 fixes what you reported in #mh-bug-reports after 1.0.2.6. **No need to build the game code again:** the code
@@ -887,6 +975,101 @@ MH4U for Android is free. Only the links khorne-hub gives are official: if you g
 came with ads, it isn't the official one. Check the APK's SHA-256 against the release's `.sha256` file.
 
 ## Español
+
+## 1.1
+
+Se instala encima de la 1.0.2.7. **No hace falta volver a crear el código del juego.**
+
+La 1.1 trae las sugerencias elegidas de #mh-suggestions y los arreglos de lo que reportaron en #mh-bug-reports después de
+la 1.0.2.7. La librería de código es la misma de la 1.0.2.6 y la 1.0.2.7. En el teléfono, instálala encima de la app que
+tienes: tu partida, tus ajustes, tus perfiles de controles y tu librería quedan como están. En PC, descomprime
+`MH4U-PC-1.1.zip` encima de tu carpeta del MH4U: el código del juego que creaste sigue sirviendo, y tu partida queda en
+`%APPDATA%\MH4U`.
+
+### Nuevo: controles
+
+- **Una imagen en cada botón:** las pestañas del pad del menú (L y R) y SELECT también llevan imagen, y el editor mueve
+  y cambia el tamaño de las pestañas y de SELECT por separado.
+- **Juegos de imágenes, por nombre y por arma:** una imagen con el nombre de un botón va sola a ese botón al agregarla:
+  `<botón>.png`, como `attack.png`, `dodge.png`, `guard.png`, `sheathe.png`, `stick.png`, `stick_knob.png`,
+  `menupad.png`, `ml.png` o `combo1.png` (la ventana **Imagen** del editor dice el nombre de cada botón). Con un arma
+  adelante, `<arma>-<botón>.png`, se ve solo con esa arma en la mano: `gs`, `ls`, `sns`, `db`, `hammer`, `hh`, `lance`,
+  `gl`, `sa`, `cb`, `ig`, `lbg`, `hbg`, `bow` (por ejemplo `gs-attack.png`, `bow-fire.png`). En Android la pantalla de
+  imágenes agrega una carpeta entera de una vez; en PC eliges varios archivos. Los nombres son los mismos en los ports
+  de MHGU, MHXX, MH4U y MH3U, así un juego se puede compartir; exporta un perfil para compartirlo con sus imágenes.
+- **Letras sobre una imagen:** **Letras** de cada botón (en la ventana **Imagen**) dibuja sus letras, como "A+X", sobre
+  tu imagen.
+- **Perfiles de controles con nombre:** la página de un perfil tiene **Nombre**, y el nombre se ve en las listas (Arco,
+  Lanza, Emulador...).
+- **Botón de correr solo** (engranaje, **Controles**, **Botones en la pantalla**, viene apagado): un toque arranca una
+  carrera que sigue sola; otro toque, la palanca, el arma o un menú la terminan.
+- **ZR abre el chat en los pueblos:** la ZR táctil en un pueblo abre el chat con el teclado, para escribir una línea en
+  el acto. En una misión sigue siendo la patada.
+- **El pad del menú con la opacidad de los controles:** en el modo de pantalla única, el pad del menú y sus pestañas se
+  dibujaban con un tercio de la fuerza sobre los menús del juego, y costaba verlos.
+- **Confirmar y Volver en menús** (engranaje, **Controles**, **Botones en la pantalla**, viene activado): con un menú
+  del juego abierto y la pantalla táctil oculta, dos placas, **Volver (B)** y **Confirmar (A)**. No salen donde la
+  pantalla ya tiene esos botones; con la pantalla única de este port van abajo a la izquierda, junto a su línea de ayuda.
+
+### Nuevo: gráficos
+
+- **SGSR 1** en el **Filtro de escalado** (engranaje, **Gráficos y audio**): Snapdragon Game Super Resolution 1 agranda
+  la pantalla de arriba en una sola pasada, más liviano que FSR 1, en cualquier GPU. **Nitidez de SGSR 1** elige qué
+  tan nítidos quedan los bordes (80 % de fábrica). En el teléfono el filtro también tiene **Píxeles nítidos**, como en
+  PC.
+- **Resolución 3D por encima de la pantalla:** 125, 150 y 200 % (supersampling), en rojo y con un aviso: más GPU y
+  memoria; puede bajar los FPS, calentar el teléfono o cerrar el juego, bajo tu responsabilidad.
+- **Viñeta** (engranaje, **Gráficos y audio**, **Color**, viene apagada): las esquinas de la pantalla de arriba más
+  oscuras, de 0 a 100. Nunca sobre la pantalla táctil ni el menú de la app.
+- **Límite de calor** (Android; engranaje, **Gráficos y audio**, y en la pantalla de creación, el mismo ajuste):
+  **Normal**, como viene, para teléfonos, o **Alto (ventilador)**, con un aviso, solo para equipos con ventilador como
+  las consolas portátiles. Con Alto el juego no manda sus hilos a los núcleos de ahorro y sube los relojes antes, y la
+  creación en el teléfono aguanta un escalón de calor más y pausa con la batería a 52 °C en vez de 47 °C. En un
+  teléfono sin ventilador puede calentarse demasiado y gastar la batería más rápido.
+- **Tamaño del contador de FPS:** Chico, Mediano (como viene) o Grande, como en el port de MHGU.
+
+### Nuevo: ayudas de caza, en línea, tus archivos
+
+- **Árbol de armas: mostrar lo que sigue** (engranaje, **Gráficos y audio**, **Pantalla y HUD**, **Ayudas de caza**,
+  viene apagado): el árbol de armas nombra cada mejora de la línea, con sus datos y materiales, en vez de un "?"
+  después del paso siguiente.
+- **Invitar desde el chat:** las opciones del chat (su engranaje) tienen **Invitar a esta sala**, y tus amigos entran
+  con un toque. **Entrar a esta sala** sale solo en las líneas de este juego, y el chat nombra los juegos igual en
+  los cuatro ports.
+- **Una pregunta por los mods antes de jugar en línea** (engranaje, **Multijugador**, **Avisar de los mods**, viene
+  activado): una vez por sesión, antes de entrar o crear una sala o un hub, nombra los mods y trucos que tienes activos
+  (los demás cazadores ven lo que cambian): **Apagar los trucos y seguir**, **Seguir con ellos** o **Cancelar**. Nunca
+  te impide jugar en línea.
+- **La ventana del chat** cambia de tamaño desde cualquiera de las dos esquinas de abajo, cada una del tamaño de un
+  pulgar.
+- **Copia de tu partida** (Android): en el primer arranque después de instalar o actualizar, y una vez por día mientras
+  tu partida está en la carpeta propia de la app (desinstalar la borra), una copia va a `Documents/MH4U/backups` (sin
+  acceso a esa carpeta, a `save_backups` de la app). Se guardan las últimas 5 de cada tipo.
+- **Carpeta visible** (Android; en la pantalla de creación): `Documents/MH4U`, o una carpeta que elijas, guarda las
+  descargas del creador (`tools`: Python y Zig no se vuelven a bajar después de **Borrar las herramientas**, de
+  reinstalar, o en otro teléfono con una copia de la carpeta), copias de los registros (`logs`) y las copias de tu
+  partida (`backups`). Android/data no se puede abrir en la mayoría de los teléfonos; esta carpeta se abre con
+  cualquier administrador de archivos. Necesita acceso a todos los archivos (Android 11 o más nuevo) o el permiso de
+  almacenamiento (Android 10 o más viejo); sin él todo queda en la carpeta de la app, como antes.
+
+### Arreglado
+
+- **El teclado del teléfono cerraba el juego en Android 10 y 11** (el chat, el nombre de un hub local, el nombre del
+  personaje): la primera tecla llamaba a algo que Android tiene recién desde la 12. A confirmar en esos teléfonos.
+- **Mapear un mando:** mientras se mapeaba, la A del mando hacía de Volver y la B elegía Omitir. El menú ya no lee el
+  mando que estás mapeando.
+- **30 FPS se sentía entrecortado en Android 12 o más nuevo:** la app le pedía 30 Hz a la pantalla, y algunos teléfonos
+  pasaban de 30 a 60 Hz cada tanto. Ahora nunca pide menos de 60 Hz, como el modo de pantalla que elige la app.
+- **Adreno 610 más lenta desde la 1.0.2.7 (30 → 20 FPS):** el piso de 3x de la Corrección de Adreno se aplica solo con
+  sus drivers V@05xx, donde se perdía la GPU; con un driver más nuevo (V@0615) la resolución 3D es la que eliges. El
+  registro dice el driver.
+- **En línea, Sincronizar monstruos chicos:** cada monstruo pequeño recupera su estado cuando sales caminando de una
+  zona, de 5 a 35 cuadros antes de que el juego los suelte (antes, al cambiar la zona, que podía ser tarde). A confirmar
+  por quienes todavía veían el cierre en línea.
+- **Pantalla única, un cierre en una cacería** ("interpreting 005DEB68 ... not recompiled code", issues #114 y #115): la
+  pantalla única llamaba a una función del juego que una librería de código puede no tener. Ahora solo llama a las que
+  la librería tiene, y el registro lo dice.
+- **La pantalla de creación y los avisos:** el texto de un botón ya no se corta; el botón crece con él.
 
 ## 1.0.2.7
 

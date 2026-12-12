@@ -81,6 +81,10 @@ int touch_profile_active();
 int touch_emu_shown(const std::string &key);
 void touch_emu_show(const std::string &key, bool on);
 int touch_profile_kind(int n);
+// (1.1, A10) A profile's name, the player's: "" none; and named so at once, its file written (false: the editor open, an
+// empty slot, the file not written). The MHGU port's the same
+std::string touch_profile_name(int n);
+bool touch_profile_set_name(int n, const std::string &name);
 bool touch_profile_use(int n);
 bool touch_profile_store(int n);
 bool touch_profile_new(int n, int kind);

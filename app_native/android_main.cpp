@@ -58,6 +58,7 @@
 #include "first_run.h"
 #include "frame_gen.h"
 #include "fsr1.h"
+#include "vignette.h"
 #include "game_options.h"
 #include "gpu_driver.h"
 #include "perf_hint.h"
@@ -580,7 +581,7 @@ Layout ComputeLayout(int w, int h, u32 top_w, u32 top_h, u32 bot_w, u32 bot_h, b
 void ApplyFsr1() {
     const bool ps1 = app_setting_bool("Graphics", "Ps1Filter", false) ||
                      app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK;
-    fsr1_set(!strcasecmp(app_setting("Graphics", "Upscale", "smooth").c_str(), "fsr1") && !ps1,
+    fsr1_set(ps1 ? UPSCALE_OFF : fsr1_mode_of(app_setting("Graphics", "Upscale", "smooth").c_str()),  // (v11: SGSR 1 too)
              std::clamp(app_setting_int("Graphics", "Fsr1Sharpness", 80), 0, 100) / 100.0f);
 }
 
@@ -851,9 +852,12 @@ int main(int argc, char* argv[]) {
         app_colour(&colour);
         shared_screens_set_colour(colour);
         shared_screens_set_ps1(app_setting_bool("Graphics", "Ps1Filter", false),  // (PS1 style, 1.0.1.1: off as it comes)
-                               app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK);
+                               app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK ||
+                                   app_setting("Graphics", "Upscale", "smooth") == "sharp");  // (v11: Sharp pixels)
         ApplyFsr1();  // (1.0.2: FSR 1 on the top screen, off as it comes)
         shared_screens_set_fast_top(app_setting_bool("Graphics", "FastTopScreen", false));  // (1.0.2: off as it comes)
+        vignette_set(app_setting_int("Colour", "Vignette", 0));  // (v11: off as it comes, vignette.h)
+        perf_hint_set_high_heat(app_heat_high());  // (v11: the Heat limit, normal as it comes)
     }
 
     std::string problem;
@@ -901,7 +905,7 @@ int main(int argc, char* argv[]) {
                     args.push_back(std::to_string(std::clamp(std::atoi(value.c_str()), 0, 100)));
                 }
                 if (section == "Graphics" && key == "RenderScale") {  // the 3D resolution: % of the phone's, 0 the 3DS's
-                    render_percent = std::clamp(std::atoi(value.c_str()), 0, 100);
+                    render_percent = std::clamp(std::atoi(value.c_str()), 0, kRenderScaleMax);
                 }
                 if (section == "Graphics" && key == "RenderThread") {  // the renderer on a thread of its own (on|off)
                     render_thread = value == "off" ? "off" : "on";
@@ -917,10 +921,13 @@ int main(int argc, char* argv[]) {
             std::fprintf(stderr, "[Info] App: 3D resolution %d %% of %dx%d: %dx the 3DS's\n", render_percent, screen_w, screen_h,
                          asked_times);
             if (adreno_fix_applies()) {
-                std::fprintf(stderr, "[Info] App: Adreno fix %s: %s on a Vulkan %u.%u.%u driver%s\n",
+                std::fprintf(stderr, "[Info] App: Adreno fix %s: %s on a Vulkan %u.%u.%u driver (V@%04d)%s\n",
                              app_adreno_fix() ? "auto" : "off", first_run_gpu_name().c_str(), (api >> 22) & 0x7Fu,
-                             (api >> 12) & 0x3FFu, api & 0xFFFu,
+                             (api >> 12) & 0x3FFu, api & 0xFFFu, first_run_qualcomm_driver(),
                              scale_times != asked_times ? ": drawn at 3x (it misdraws below 720 lines)" : "");
+            } else if (first_run_gpu_name().find("610") != std::string::npos && first_run_qualcomm_driver() >= 600) {
+                std::fprintf(stderr, "[Info] App: Adreno fix: %s on its driver V@%04d: no 3x floor (its lost devices came on V@0502)\n",
+                             first_run_gpu_name().c_str(), first_run_qualcomm_driver());
             }
             if (const int limit = gpu_scale_limit(); limit > 0 && adreno_fix_scale(asked_times, app_adreno_fix()) > limit) {
                 std::fprintf(stderr, "[Info] App: 3D resolution: drawn at %dx, the most this GPU can (its images go up to %u "
@@ -1394,9 +1401,12 @@ int main(int argc, char* argv[]) {
             app_colour(&colour);
             shared_screens_set_colour(colour);
             shared_screens_set_ps1(app_setting_bool("Graphics", "Ps1Filter", false),  // (PS1 style's: the same)
-                                   app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK);
+                                   app_low_end_level(app_setting("Graphics", "LowEnd", "off")) == LOW_END_BRICK ||
+                                       app_setting("Graphics", "Upscale", "smooth") == "sharp");  // (v11: Sharp pixels)
             ApplyFsr1();
             shared_screens_set_fast_top(app_setting_bool("Graphics", "FastTopScreen", false));
+            vignette_set(app_setting_int("Colour", "Vignette", 0));  // (v11: off as it comes, vignette.h)
+            perf_hint_set_high_heat(app_heat_high());  // (v11: the Heat limit, normal as it comes)
         }
         {  // (the cutout's sides again now and then: the window's insets come after its first frames)
             static Uint64 cut_next = 0;
@@ -1595,6 +1605,7 @@ int main(int argc, char* argv[]) {
                     made_view.width = static_cast<int>(fw), made_view.height = static_cast<int>(fh);
                     if (!fsr1_draw(renderer, made_view, top, win_w, win_h)) shared_screens_draw(made_view, top, win_w, win_h);
                 }
+                vignette_draw(renderer, layout.top);  // (v11: [Colour] Vignette, vignette.h)
                 if (layout.bottom_shown) {
                     if (town_large) {
                         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
@@ -1629,6 +1640,7 @@ int main(int argc, char* argv[]) {
             }
             if (!fsr1_draw(renderer, top_view, top, win_w, win_h)) shared_screens_draw(top_view, top, win_w, win_h);  // (FSR 1: fsr1.h)
         }
+        vignette_draw(renderer, layout.top);  // (v11: [Colour] Vignette, vignette.h)
         shared_screens_check(top_view, layout.top, win_w, win_h, ext.c_str());
         if (layout.bottom_shown) {
             if (town_large) {  // (the top screen dimmed under the town's large touch screen)

@@ -70,6 +70,7 @@ void chat_app_init() {
     p.default_name = []() { return app_setting("Network", "Nick"); };
     p.log = chat_log;
     chat::init(p);
+    chat::test_shares(std::getenv("MH4U_TEST_CHAT_SHARE"));  // (tests)
     chat::OverlayPort o;
     o.controls_shown = []() { return touch_controls_shown(); };
     // (1.0.2, after tabarong's floating chat: with the chat window afloat the button stays, and a tap on it closes the

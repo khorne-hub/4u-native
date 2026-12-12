@@ -187,7 +187,8 @@ static inline const char* settings_text(int language, const char* english) {
         {"Chat button", "Botón del chat"},  // (1.0.2: the chat's button, in the layout editor)
         {"The chat button: drag to move, a pinch or - / + for its size  -  Reset puts it back",
          "El botón del chat: arrastra para moverlo, pellizca o usa - / + para su tamaño  -  Restablecer lo devuelve"},
-        {"Weapon tree button", "Botón del árbol de armas"},  // (1.0.2: its row in Buttons on the screen)
+        {"Weapon tree button", "Botón del árbol de armas"},
+        {"Confirm and Back in menus", "Confirmar y Volver en menús"},  // (v11, E2)  // (1.0.2: its row in Buttons on the screen)
         {"Left stick click", "Clic de la palanca izquierda"},
         {"Guild Cards", "Tarjetas del Gremio"},
         {"Gestures", "Gestos"},
@@ -825,6 +826,21 @@ static inline const char* settings_text(int language, const char* english) {
         {"The full list is in the log: System › Your game › Share log.",
          "La lista completa está en el registro: Sistema › Tu partida › Compartir registro."},
         {"Check again", "Volver a comprobar"},
+        // (1.1: the controls' group: the profiles' names, the pictures by name and their letters; the MHGU port's the same)
+        {"Profile %d: %s", "Perfil %d: %s"},
+        {"Name", "Nombre"},
+        {"Profile name", "Nombre del perfil"},
+        {"Named", "Nombrado"},
+        {"No name", "Sin nombre"},
+        {"A name of your own for this profile, shown in the list (Bow, Lance, Emulator...).",
+         "Un nombre tuyo para este perfil, que se ve en la lista (Arco, Lanza, Emulador...)."},
+        {"Letters: on", "Letras: sí"},
+        {"Auto-run button", "Botón de correr solo"},
+        {"Letters: off", "Letras: no"},
+        {"Page %d of %d. Added named %s.png, a picture goes here by itself; %s-%s.png, with that weapon only.",
+         "Página %d de %d. Agregada con el nombre %s.png, una imagen va acá sola; %s-%s.png, solo con esa arma."},
+        {"Sets to share: a picture named after a button goes on it by itself when you add it, and the Add pictures screen adds a whole folder at once. The name is the button's, as the editor's Picture window says: attack.png, dodge.png, guard.png, sheathe.png, stick.png, stick_knob.png, menupad.png, ml.png, combo1.png... With a weapon in front, it shows only with that weapon in hand: gs, ls, sns, db, hammer, hh, lance, gl, sa, cb, ig, lbg, hbg, bow, prowler (bow-fire.png, gs-attack.png). Export a profile to share it with its pictures.",
+         "Juegos para compartir: una imagen con el nombre de un botón va sola a ese botón al agregarla, y la pantalla de agregar imágenes agrega una carpeta entera de una vez. El nombre es el del botón, como lo dice la ventana Imagen del editor: attack.png, dodge.png, guard.png, sheathe.png, stick.png, stick_knob.png, menupad.png, ml.png, combo1.png... Con un arma adelante, se ve solo con esa arma en la mano: gs, ls, sns, db, hammer, hh, lance, gl, sa, cb, ig, lbg, hbg, bow, prowler (bow-fire.png, gs-attack.png). Exporta un perfil para compartirlo con sus imágenes."},
     };
     for (unsigned i = 0; i < sizeof messages / sizeof *messages; ++i)
         if (!strcmp(english, messages[i].en)) return messages[i].es;

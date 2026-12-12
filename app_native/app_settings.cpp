@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cctype>
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
@@ -325,4 +326,27 @@ int app_low_end_level(const std::string& text) {
 
 int low_end_fps() {
     return first_run_fast_cores() ? kLowEndFpsFast : kLowEndFpsSlow;
+}
+
+// (v11, B8) heat_limit.txt beside mh4u-app.ini (app_settings.h)
+namespace {
+std::string heat_limit_path() {
+    std::string p = app_settings_path();
+    const std::size_t slash = p.find_last_of("/\\");
+    return (slash == std::string::npos ? std::string() : p.substr(0, slash + 1)) + "heat_limit.txt";
+}
+}  // namespace
+
+bool app_heat_high() {
+    std::ifstream in(heat_limit_path());
+    std::string word;
+    in >> word;
+    for (char& ch : word) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    return word == "high";
+}
+
+bool app_heat_high_store(bool high) {
+    std::ofstream out(heat_limit_path(), std::ios::trunc);
+    out << (high ? "high" : "normal") << "\n";
+    return static_cast<bool>(out);
 }

@@ -8,6 +8,9 @@ enum { PERF_GAME, PERF_RENDER, PERF_SUBMIT };
 void perf_hint_thread(int role);  // the calling thread is that one
 void perf_hint_frame(void);       // a frame was presented (the presenting thread, once per frame)
 void perf_hint_set_fps(float fps);  // the FPS cap (mh4u.ini's fps)
+// (v11) the high heat limit, a device with a fan (heat_limit.txt "high", the settings' Heat limit): never the efficient
+// cores, the target a shorter share of the frame (the clocks raised sooner). Off as the app comes
+void perf_hint_set_high_heat(int on);
 void perf_mem_report(void);       // the process's memory, to the log
 #ifdef __cplusplus
 }

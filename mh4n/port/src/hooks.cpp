@@ -3640,6 +3640,30 @@ void UpdateGameState(RCtx* ctx) {
     }
     s.touch_items_slot = touch_items_choice.Shown();
     s.touch_items_wide = s.touch_items_slot >= 0 && touch_items_wide ? 1 : 0;
+    {  // (1.1) the single screen's Confirm and Back and help line (OneScreen::Status)
+        bool help = false;
+        float hs = 1.0f, htx = 0.0f, hty = 0.0f;
+        s.one_screen_buttons = OneScreen::Status(&help, &hs, &htx, &hty);
+        if (help) {
+            // the help line's box unmoved, the top screen's pixels from the picture's centre (the touch screen's bar at
+            // its bottom, x 3 to 256, y 188 to 239 of its 320 x 240: measured on the PC in the START menu, where the
+            // arrangement draws it at 0.75 moved 105, 26), moved as the arrangement moves it
+            constexpr float HELP_BOX[4] = {-157.0f, 68.0f, 96.0f, 119.0f};
+            const float cx = width / 2.0f, cy = LCD_COLUMNS / 2.0f;
+            s.one_screen_help = 1;
+            s.one_screen_help_rect[0] = std::clamp((cx + hs * HELP_BOX[0] + htx) / width, 0.0f, 1.0f);
+            s.one_screen_help_rect[1] = std::clamp((cy + hs * HELP_BOX[1] + hty) / LCD_COLUMNS, 0.0f, 1.0f);
+            s.one_screen_help_rect[2] = std::clamp((cx + hs * HELP_BOX[2] + htx) / width, 0.0f, 1.0f);
+            s.one_screen_help_rect[3] = std::clamp((cy + hs * HELP_BOX[3] + hty) / LCD_COLUMNS, 0.0f, 1.0f);
+        }
+        static std::string said;  // (the log: as it changes, with trace_state)
+        const std::string now = fmt::format("Confirm and Back {}, help line {} (scale {:.3f}, move {:.1f} {:.1f})",
+                                            s.one_screen_buttons, help ? 1 : 0, hs, htx, hty);
+        if (options.trace_state && now != said) {
+            said = now;
+            LogInfo("one screen: {}", now);
+        }
+    }
     std::lock_guard lock(game_state_mutex);
     if (hold) {
         s.menu = game_state.menu;
@@ -4289,6 +4313,7 @@ std::vector<std::string> Install(const RCodeInfo& info) {
     options = LoadOptions(log);
     // (gather.cpp calls the game's functions only when this library has them at this version's addresses)
     if (const std::string why = Gather::Check(info); !why.empty()) log.push_back(why);
+    if (const std::string why = OneScreen::Check(info); !why.empty()) log.push_back(why);
     if (HuntAids::MonstersOnMap()) log.push_back("monsters always on the map: large monsters kept painted (quests alone)");
     if (HuntAids::DamageNumbersOn()) log.push_back("damage numbers: each hit's damage over the monster (the app draws them)");
     if (options.widescreen_match) {

@@ -75,6 +75,19 @@ in and out by hand.
 - **Devices with two screens:** gear, **Graphics & Audio**, **Screen and HUD**, **Layout**, **On the second screen**
   puts the touch screen on the second display, touched there; it shows only when there is one, and if it goes away your
   previous layout comes back. Side by side, the touch screen keeps clear of a punch hole or notch at the screen's edge
+- **SGSR 1** (gear, **Graphics & Audio**, **Upscale filter**): Snapdragon Game Super Resolution 1 scales the top screen up
+  in a single pass, lighter than FSR 1, on any GPU, with its own **SGSR 1 sharpness** (80 % by default). On a phone the
+  filter also has **Sharp pixels**
+- **3D resolution above the screen's:** **3D resolution** also has 125, 150 and 200 % (shown in red): the picture is
+  drawn larger and scaled down, sharper, but it takes more GPU and memory and can lower the FPS, heat the phone or close
+  the game. At your own risk
+- **Vignette** (gear, **Graphics & Audio**, **Colour**, off by default): the top screen's corners darker, 0 to 100, never
+  the touch screen or this menu
+- **Heat limit** (gear, **Graphics & Audio**, and on the builder's screen, the same setting): **Normal**, for phones, or
+  **High (fan)**, only for devices with a fan such as gaming handhelds: the game keeps its threads off the power-saving
+  cores and raises the clocks sooner, and the phone build goes one heat step further and pauses with the battery at
+  52 °C instead of 47 °C. On a phone without a fan it can get too hot and drain the battery faster: at your own risk
+- **FPS counter size:** Small, Medium (by default) or Large
 
 ### Touch controls
 
@@ -152,6 +165,24 @@ in and out by hand.
 - Your phone's keyboard for your hunter's name and the chat
 - Vibration on touch, adjustable opacity and camera speed, and **Camera smoothing** (gear, **Controls**, off by default):
   a drag's turn of the camera eased in, the whole turn still given
+- **Picture sets, by name and by weapon:** a picture named after a button goes on that button by itself when you add it:
+  `<button>.png`, such as `attack.png`, `dodge.png`, `guard.png`, `sheathe.png`, `stick.png`, `stick_knob.png`,
+  `menupad.png`, `ml.png` or `combo1.png` (the editor's **Picture** window shows each button's name). With a weapon in
+  front, `<weapon>-<button>.png`, it shows only with that weapon in hand: `gs`, `ls`, `sns`, `db`, `hammer`, `hh`, `lance`, `gl`, `sa`, `cb`, `ig`, `lbg`, `hbg`, `bow` (for example `gs-attack.png`,
+  `bow-fire.png`). On Android, **Add pictures** takes a whole folder at once; on PC, several files. The names are the
+  same in the MHGU, MHXX, MH4U and MH3U ports, so a set can be shared (export a profile to share it with its pictures)
+- **A picture on every button:** the menu pad's tabs (L and R) and SELECT take one too, and the editor moves and sizes
+  them one by one. **Letters**, in the **Picture** window, draws a button's letters (A+X) over your picture
+- **Profile names:** a profile's page, **Name**: a name of yours (Bow, Lance, Emulator...), shown in the lists
+- **Auto-run button** (gear, **Controls**, **Buttons on the screen**, off by default): a tap starts a run that keeps going
+  by itself; another tap, the stick, the weapon or a menu ends it
+- **ZR opens the chat in towns:** the touch ZR in a town opens the chat with the keyboard up, to write a line at once;
+  in a quest it is the kick
+- **Confirm and Back in menus** (gear, **Controls**, **Buttons on the screen**, on by default): with a menu of the game's
+  open and the touch screen hidden, two plates, **Back (B)** and **Confirm (A)**, where the screen has no such
+  buttons; in **Single-screen mode** they show where its menu has none, at the bottom left beside its help line
+- **Weapon tree: show what's ahead** (gear, **Graphics & Audio**, **Screen and HUD**, **Hunting aids**, off by default):
+  the weapon tree names every upgrade of the line, with its stats and materials, instead of a "?" after the next step
 
 ### Controllers and keyboard
 
@@ -343,6 +374,17 @@ MH4U
 **These two files are made from your game: keep them for yourself and don't share them.** Build them again whenever you add,
 change or remove a mod that changes the game's code, and when a new version of the app says the library is from another
 version.
+
+**Visible folder** (on the builder's screen): `Documents/MH4U`, or a folder you choose, keeps the builder's downloads (`tools`:
+Python and Zig are not downloaded again after **Delete the tools**, a reinstall, or on another phone with a copy of the
+folder), copies of the logs (`logs`) and your save's backups (`backups`), in a folder any file manager opens
+(Android/data can't be opened on most phones). It needs access to all files (Android 11 and newer) or the storage
+permission (Android 10 and older); without it everything stays in the app's folder, as before. **Heat limit** is on this
+screen too.
+
+**Your save's backups:** at the first start after an install or an update, and once a day while your save is in the
+app's own folder (an uninstall deletes that one), the app copies it to `backups` in the visible folder (without access
+to it, to the app's `save_backups`). The last 5 of each kind are kept.
 
 ### Step 4: Install it
 
@@ -766,6 +808,14 @@ in this chat**, on the chat page, or the friend's row. **Muted and blocked**, un
 and with friends; the same line twice in a minute isn't sent. Someone who sends more than 6 lines in 20 seconds is silenced
 on your device for 5 minutes. A line is up to 200 characters.
 
+- **Invite from the chat:** the chat's options (its gear) have **Invite to this room**, and your friends join with one
+  tap (**Join this room** shows only on lines of this game). The chat window is sized from either bottom corner, each
+  one a thumb's size
+- **A question about mods before going online** (gear, **Multiplayer**, **Warn about mods**, on by default): once a
+  session, before you join or host a room or a hub, it names the mods and cheats you have on, since the other hunters
+  see what they change: **Turn off the cheats and go on**, **Go on with them** or **Cancel**. It never stops you
+  from playing online
+
 ## Samsung: Game Booster
 
 Samsung's performance panel only shows for apps it recognizes as games, and an APK installed by hand doesn't count. To get
@@ -845,6 +895,10 @@ your own copy, by the program itself: open it, choose your game folder and press
 - **A new version:** at most once a day the program asks GitHub for the latest version (nothing else is sent) and tells
   you at the next start when there is a new one; it never downloads anything by itself. **F1**, **System**, **Check for
   updates** turns it off
+- **1.1's options on PC too:** SGSR 1 in the **Upscale filter**, the 3D resolution up to 200 % (at your own risk: more
+  GPU, a hotter PC), the **Vignette**, the **FPS counter size**, **Weapon tree: show what's ahead**, the question about
+  mods, **Invite to this room**, and button picture sets by name (several files at once). The heat limit, the save's
+  backups and the visible folder are Android's
 
 ### How well does it run on PC?
 

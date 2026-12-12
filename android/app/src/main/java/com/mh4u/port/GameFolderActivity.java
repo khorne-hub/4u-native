@@ -257,6 +257,9 @@ public class GameFolderActivity extends Activity {
         // (the files' check and the mods' copy from the game folder too: a big mod there could hold the screen for long)
         new Thread(() -> {
             AppHome.ensure(this);
+            // (v11: the save backed up when due, and the logs copied, into the visible folder: SaveBackup, PublicFolder)
+            android.util.Log.i("MH4U", "save backup: " + SaveBackup.run(this));
+            PublicFolder.copyLogs(this);
             final boolean right = startReady();
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;

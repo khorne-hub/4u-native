@@ -85,6 +85,19 @@ void hunt_aids_rows(std::vector<Row>& r) {
         "grande abierto, y si tu distribución no tiene panel de objetos rápidos. Se mueve y se cambia de tamaño con "
         "Personalizar controles y HUD. Apagado: solo en la pantalla táctil, como lo hace el juego.");
 }
+// (v11, D4: the suggestion "Weapon tree tweak") the weapon tree's next upgrades named instead of "?", off as it comes (the
+// series hides them on purpose): weapon_tree_reveal in mh4u.ini, the port's weapon_tree_view.h Build; at once
+void tree_reveal_rows(std::vector<Row>& r) {
+    add_switch(r, "hunt.treereveal", en_es("Weapon tree: show what's ahead", "Árbol de armas: mostrar lo que sigue"),
+               &s.draft.tree_reveal, "weapon_tree_reveal");
+    r.back().help = en_es(
+        "In the weapon tree (the Smithy's button), every upgrade of the line shows with its name, stats and materials, "
+        "instead of only the next step as \"?\". Off: as the series does it, the upgrades you haven't reached hidden.",
+        "En el árbol de armas (el botón de la Herrería), cada mejora de la línea se ve con su nombre, sus datos y sus "
+        "materiales, en vez de solo el paso siguiente como \"?\". Apagado: como lo hace la saga, las mejoras a las que no "
+        "llegaste, ocultas.");
+}
+void reset_tree_reveal() { s.draft.tree_reveal = defaults().tree_reveal; }
 void reset_hunt_aids() {
     s.draft.monster_health_bar = defaults().monster_health_bar;
     s.draft.quick_items = defaults().quick_items;
@@ -96,3 +109,4 @@ void reset_hunt_aids() {
 }
 // (1.0.2: the place of the MHGU port's Hunting aids, the last section before the touch screen's)
 MENU_ENTRY("graphics/screen", 95, hunt_aids_rows, reset_hunt_aids);
+MENU_ENTRY("graphics/screen", 96, tree_reveal_rows, reset_tree_reveal);  // (v11: after the hunting aids, in their section)

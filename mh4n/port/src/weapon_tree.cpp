@@ -130,6 +130,7 @@ struct Options {
     std::uint32_t states = ~0u;  // weapon_tree_states: the Smithy's states (bits 0-31) whose list's weapon shows
 };
 Options options;
+std::atomic<bool> reveal{false};  // (v11, D4) weapon_tree_reveal: the whole line named, no "?" (weapon_tree_view.h Build)
 void (*log_line)(const std::string&) = nullptr;
 std::atomic<std::string (*)(int, int, int)> name_of{nullptr};  // SetNames
 std::atomic<void (*)(int)> prepare_names{nullptr};
@@ -360,7 +361,7 @@ bool Tree(weapon_tree::Class* cls, weapon_tree::View* view, int* type) {
             for (weapon_tree::Material& m : r->items)
                 if (item != nullptr) m.name = item(now.language, m.item);
     }
-    *view = weapon_tree::Build(*cls, now.id, had, worn);
+    *view = weapon_tree::Build(*cls, now.id, had, worn, reveal.load(std::memory_order_relaxed));
     *type = now.type;
     return !view->nodes.empty();
 }
@@ -383,6 +384,8 @@ bool SetOption(const std::string& key, const std::string& value) {
         }
     } else if (key == "weapon_tree_trace") {
         options.trace = IsOn(value);
+    } else if (key == "weapon_tree_reveal") {  // (v11, D4: off unless on)
+        reveal.store(IsOn(value), std::memory_order_relaxed);
     } else {
         return false;
     }
@@ -395,6 +398,7 @@ bool On() {
 
 void Reset() {
     options = Options{};
+    reveal.store(false, std::memory_order_relaxed);
     tables_read = false;
     frames = box_at = 0;
     last_type = last_id = last_state = -1;

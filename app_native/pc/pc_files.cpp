@@ -331,6 +331,44 @@ void SDLCALL Picked(void* ud, const char* const* list, int) {
     Log("picked: " + picked);
     std::thread([d, picked] { d->then(picked); }).detach();
 }
+// (1.1, A9) Several files at once (Button images: a set of pictures to share), each given to `each` one after the other
+// on one thread, then `done` with how many went well of how many. MH4U_TEST_PICK (a test): the files, ';' between them
+struct DialogMany {
+    std::function<bool(const std::string&)> each;
+    std::function<void(int, int)> done;
+};
+void SDLCALL PickedMany(void* ud, const char* const* list, int) {
+    std::shared_ptr<DialogMany> d(static_cast<DialogMany*>(ud));
+    if (list == nullptr || list[0] == nullptr) return;  // (cancelled, or the dialog failed)
+    std::vector<std::string> picked;
+    for (int i = 0; list[i]; i++) picked.push_back(list[i]);
+    Log("picked: " + std::to_string(picked.size()) + " files");
+    std::thread([d, picked] {
+        int ok = 0;
+        for (const std::string& p : picked) ok += d->each(p) ? 1 : 0;
+        d->done(ok, (int)picked.size());
+    }).detach();
+}
+void PickFiles(const SDL_DialogFileFilter* filters, int n, std::function<bool(const std::string&)> each,
+               std::function<void(int, int)> done) {
+    auto* d = new DialogMany{std::move(each), std::move(done)};
+    const std::string forced = TestEnv("MH4U_TEST_PICK");
+    if (!forced.empty()) {
+        SetEnvironmentVariableA("MH4U_TEST_PICK", nullptr);
+        std::vector<std::string> files;
+        for (size_t at = 0, end; at <= forced.size(); at = end + 1) {
+            end = forced.find(';', at);
+            if (end == std::string::npos) end = forced.size();
+            if (end > at) files.push_back(forced.substr(at, end - at));
+        }
+        std::vector<const char*> list;
+        for (const std::string& f : files) list.push_back(f.c_str());
+        list.push_back(nullptr);
+        PickedMany(d, list.data(), 0);
+        return;
+    }
+    SDL_ShowOpenFileDialog(PickedMany, d, GameWindow(), filters, n, nullptr, true);
+}
 bool TestPick(Dialog* d) {
     std::string forced = TestEnv("MH4U_TEST_PICK");
     if (forced.empty()) return false;
@@ -1801,19 +1839,27 @@ std::string PictureToPng(const fs::path& from, const fs::path& to, bool es) {
     if (SUCCEEDED(init)) CoUninitialize();
     return error;
 }
-void ImportPicture(const std::string& picked) {
-    const bool es = Spanish();
+// One picture copied as PNG into the images folder; "" or why not. (1.1, A9) What was copied is listed in the folder's
+// .batch: named after a button (attack.png, bow-fire.png), it goes on it by itself (touch.cpp pictures_batch_poll)
+std::string CopyPicture(const std::string& picked, std::string* name_out) {
     const fs::path dir = ImagesDir();
     std::error_code ec;
     fs::create_directories(dir, ec);
     const std::string name = PictureName(Name(P(picked)));
-    const std::string error = PictureToPng(P(picked), dir / P(name), es);
-    if (error.empty()) {
-        Log("picture: " + U(dir / P(name)));
+    const std::string error = PictureToPng(P(picked), dir / P(name), Spanish());
+    if (!error.empty()) return error;
+    Log("picture: " + U(dir / P(name)));
+    if (FILE* f = _wfopen((dir / L".batch").c_str(), L"ab")) std::fprintf(f, "%s\n", name.c_str()), std::fclose(f);
+    if (name_out) *name_out = name;
+    return "";
+}
+void ImportPicture(const std::string& picked) {
+    std::string name;
+    const std::string error = CopyPicture(picked, &name);
+    if (error.empty())
         Notice("Done: " + name + ". Pick it in the layout editor with Picture.", "Listo: " + name + ". Elígela en el editor con Imagen.");
-    } else {
+    else
         Notice("It couldn't be done: " + error, "No se pudo: " + error);
-    }
 }
 // (1.0.2) Controls > Control profiles > Export: the .zip touch.cpp made in profile_export/ (touch_profile_export_app: the
 // profile, its pictures and its combined buttons) copied into the folder the player picks, as Android's ProfileZipActivity
@@ -1895,9 +1941,21 @@ bool pc_files_action(const std::string& m) {
         PickFile(zip, 1, [](const std::string& p) { ImportMod(p, false); });
         return true;
     }
-    if (m == "importPictures") {  // (Button images, the layout editor's Add pictures: one picture at a time, as Android's)
+    if (m == "importPictures") {  // (Button images, the layout editor's Add pictures: one or many at once, 1.1 A9)
         static const SDL_DialogFileFilter pics[] = {{"Pictures", "png;jpg;jpeg;webp;bmp;gif"}, {"All files", "*"}};
-        PickFile(pics, 2, ImportPicture);
+        auto last = std::make_shared<std::string>(), why = std::make_shared<std::string>();
+        PickFiles(pics, 2, [last, why](const std::string& p) {
+            std::string name;
+            const std::string error = CopyPicture(p, &name);
+            if (error.empty()) *last = name;
+            else *why = Name(P(p)) + ": " + error;
+            return error.empty();
+        }, [last, why](int ok, int all) {
+            if (!why->empty()) Notice("It couldn't be done: " + *why, "No se pudo: " + *why);
+            else if (all > 1) Notice("Done: " + std::to_string(ok) + " pictures. Those named after a button are already on it.",
+                                     "Listo: " + std::to_string(ok) + " imágenes. Las que tienen el nombre de un botón ya están en él.");
+            else Notice("Done: " + *last + ". Pick it in the layout editor with Picture.", "Listo: " + *last + ". Elígela en el editor con Imagen.");
+        });
         return true;
     }
     if (m == "exportProfile") {  // (1.0.2: a control profile's .zip, into a folder the player picks)
