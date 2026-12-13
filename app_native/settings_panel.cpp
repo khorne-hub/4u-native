@@ -151,7 +151,11 @@ std::function<void()> g_online_then;  // (what waits for it)
 const char* const THANKS_BODY = "To everyone who created this game, and to everyone who kept it alive over the years: thank you. This work is a love letter to the Monster Hunter series, with my deepest respect to the people who develop it.";
 enum { THEME_HUNTER, THEME_GOLD, THEME_BLUE };
 const char* const THEME_KEYS[] = {"hunter", "gold", "blue"};
-const char* const LANGUAGE_KEYS[] = {"auto", "en", "es"};
+const char* const LANGUAGE_KEYS[] = {"auto", "en", "es"
+#ifdef __ANDROID__
+                                     , "zh-CN"
+#endif
+};
 #ifdef __ANDROID__
 // (1.0.2: "second", the touch screen on a second display of the device, second_screen.h; offered only while there is one)
 const char* const LAYOUT_KEYS[] = {"overlay", "stacked", "side", "second"};
@@ -591,18 +595,22 @@ double g_notice_since = -1;            // the game's first pictures: one told at
 double g_notice_seconds = 8;           // (how long: settings_panel_notice's)
 
 // ---------------------------------------------------------------- language
-bool phone_spanish() {
-    static int known = -1;
-    if (known < 0) {
+int menu_locale(int choice) {
+    if (choice != 0) return choice - 1;
+    static const int system = [] {
         int n = 0;
         SDL_Locale** loc = SDL_GetPreferredLocales(&n);
-        known = loc && n > 0 && loc[0]->language && !SDL_strncasecmp(loc[0]->language, "es", 2);
+        const char* lang = loc && n > 0 ? loc[0]->language : nullptr;
+        int result = lang && !SDL_strncasecmp(lang, "es", 2) ? 1 : 0;
+#ifdef __ANDROID__
+        if (lang && !SDL_strncasecmp(lang, "zh", 2)) result = 2;
+#endif
         SDL_free(loc);
-    }
-    return known == 1;
+        return result;
+    }();
+    return system;
 }
-bool spanish_for(int language) { return language == 2 || (language == 0 && phone_spanish()); }
-bool spanish() { return spanish_for(s.draft.language); }
+bool spanish() { return menu_locale(s.draft.language) == 1; }
 std::string help_of(const char* key);  // (an explanation by its key: HELP, below)
 struct Row;
 std::string help_text(const Row& r);  // (a row's: its own, or HELP's by its key)
@@ -610,14 +618,14 @@ std::string help_text(const Row& r);  // (a row's: its own, or HELP's by its key
 // (the PC: the words of a PC - a click, the PC, its network: pc_words, pc/pc_input.cpp)
 const char* tr(const char* text) { return pc_words(settings_text(spanish() ? 1 : 0, text)); }
 #else
-const char* tr(const char* text) { return settings_text(spanish() ? 1 : 0, text); }
+const char* tr(const char* text) { return settings_text(menu_locale(s.draft.language), text); }
 #endif
 // (a row's own words in English and Spanish, kept beside the row: the 1.0 options' texts live with their rows, so each one
 // moves as a whole when the menu is arranged again)
 #ifndef __ANDROID__
 const char* en_es(const char* en, const char* es) { return pc_words(spanish() ? es : en); }
 #else
-const char* en_es(const char* en, const char* es) { return spanish() ? es : en; }
+const char* en_es(const char* en, const char* es) { return spanish() ? es : tr(en); }
 #endif
 std::string fmt(const char* text, ...) {
     char buffer[512];
@@ -674,6 +682,7 @@ Look touch_look() {
 const ImU32 RULE_RED = pal::RULE_OUT, RULE_GREEN = pal::RULE_IN;  // (the MHGU's red and green; the MH4U's amethyst and snow)
 // The serif the game's titles look like (ui.cpp loads it second), else the letters' own
 ImFont* title_font() {
+    if (menu_locale(s.draft.language) == 2) return ImGui::GetFont();
     ImGuiIO& io = ImGui::GetIO();
     return io.Fonts->Fonts.Size > 1 ? io.Fonts->Fonts[1] : ImGui::GetFont();
 }
@@ -1796,7 +1805,7 @@ const ImU32 NET_GREEN = pal::ONLINE;
 #ifndef __ANDROID__
 const char* say(const char* en, const char* es) { return pc_words(spanish() ? es : en); }
 #else
-const char* say(const char* en, const char* es) { return spanish() ? es : en; }
+const char* say(const char* en, const char* es) { return en_es(en, es); }
 #endif
 bool in_room(const rooms::Status& st) { return st.state == rooms::State::Joined || st.state == rooms::State::Moderator; }
 
@@ -4708,7 +4717,11 @@ MENU_ENTRY("mods/cheats", 10, cheat_rows, reset_mods_cheats_10);
 
 // ---- System
 void rows_system_10(std::vector<Row>& r) {
-    add_choice(r, "language", "Language", s.draft.language, {tr("Phone's"), "English", "Español"}, [](int v) { s.draft.language = v; },
+    add_choice(r, "language", "Language", s.draft.language, {tr("Phone's"), "English", "Español"
+#ifdef __ANDROID__
+                                                           , "简体中文"
+#endif
+               }, [](int v) { s.draft.language = v; },
                "Language");
 }
 void reset_system_10() { s.draft.language = defaults().language; }
@@ -6067,7 +6080,7 @@ const Help HELP[] = {
 };
 std::string help_of(const char* key) {
     for (const Help& h : HELP)
-        if (!strcmp(key, h.key)) return spanish() ? h.es : h.en;
+        if (!strcmp(key, h.key)) return en_es(h.en, h.es);
     return "";
 }
 std::string help_text(const Row& r) {
@@ -6078,10 +6091,10 @@ std::string help_text(const Row& r) {
 #endif
     if (!r.help.empty() || r.key.empty()) return r.help;
     for (const Help& h : HELP)
-        if (r.key == h.key) return spanish() ? h.es : h.en;
+        if (r.key == h.key) return en_es(h.en, h.es);
     if (!r.key.compare(0, 5, "show_"))  // (a touch control without words of its own)
-        return spanish() ? "Muestra este botón en la pantalla, o lo oculta. Se ubica con Personalizar controles y HUD."
-                         : "Shows this button on the screen, or hides it. Customize controls and HUD places it.";
+        return en_es("Shows this button on the screen, or hides it. Customize controls and HUD places it.",
+                     "Muestra este botón en la pantalla, o lo oculta. Se ubica con Personalizar controles y HUD.");
     return "";
 }
 
@@ -8020,9 +8033,10 @@ void settings_panel_type_chat() {
     g_chat_asked = true;
 }
 
-bool settings_spanish() {
-    return spanish_for(std::max(0, index_of(LANGUAGE_KEYS, app_setting("Interface", "Language", "auto"))));
+int settings_language() {
+    return menu_locale(std::max(0, index_of(LANGUAGE_KEYS, app_setting("Interface", "Language", "auto"))));
 }
+bool settings_spanish() { return settings_language() == 1; }
 
 void settings_panel(bool* open) {
     if (!g_started) start();

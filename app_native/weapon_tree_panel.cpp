@@ -1,6 +1,10 @@
 // The weapon tree's panel (weapon_tree_panel.h). The same file in both ports.
 #include "weapon_tree_panel.h"
 #include "app_palette.h"
+#ifdef __ANDROID__
+#include "settings_panel.h"
+#include "settings_zh.h"
+#endif
 
 #include <algorithm>
 #include <cfloat>
@@ -361,6 +365,9 @@ void ClassIcon(ImDrawList* dl, const ImRect& r, const Content& c, ImU32 col) {
 }
 
 ImFont* TitleFont() {
+#ifdef __ANDROID__
+    if (settings_language() == 2) return ImGui::GetFont();
+#endif
     ImGuiIO& io = ImGui::GetIO();
     return io.Fonts->Fonts.Size > 1 ? io.Fonts->Fonts[1] : ImGui::GetFont();
 }
@@ -748,6 +755,9 @@ void Legend(ImDrawList* dl, const ImRect& r, float H, bool es) {
 }  // namespace
 
 const char* Words(const char* english, bool spanish) {
+#ifdef __ANDROID__
+    if (settings_language() == 2) return settings_zh(english);
+#endif
     if (!spanish) return english;
     static const struct {
         const char *en, *es;

@@ -59,3 +59,4 @@ bool settings_panel_dirty();
 
 // The language the panel and the FPS counter use: mh4u-app.ini's [Interface] Language, else the phone's.
 bool settings_spanish();
+int settings_language();

@@ -9,7 +9,7 @@
 int g_chat = -1;  // the chat the page shows (FRIEND: with g_chat_peer, a friend's key); -1: not picked yet (the room's
 std::string g_chat_peer;  // while in one, else Global)
 const char* cs(const char* en, const char* es) {
-    chat::set_spanish(spanish());
+    chat::set_language(menu_locale(s.draft.language));
 #ifndef __ANDROID__
     return pc_words(chat::t(en, es));  // (the PC's words: pc/pc_input.cpp)
 #endif

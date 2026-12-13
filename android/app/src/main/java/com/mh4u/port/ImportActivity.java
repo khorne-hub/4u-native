@@ -166,7 +166,7 @@ public class ImportActivity extends Activity {
         plate.setCornerRadius(dp(6));
         box.setBackground(plate);
         TextView title = new TextView(this);
-        title.setText(kind == CHEATS ? (es ? "TRUCOS" : "CHEATS") : "MODS");
+        title.setText(kind == CHEATS ? (es ? "TRUCOS" : MenuZh.text("CHEATS")) : MenuZh.text("MODS"));
         title.setTextColor(Look.GOLD);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         title.setTypeface(Typeface.DEFAULT_BOLD);

@@ -176,10 +176,10 @@ final class SaveFolder {
 
     /** "2 hunters · saved 2026-11-09 18:30 · 160 KB", or "no save". */
     static String line(Info i, boolean es) {
-        if (!i.valid) return es ? "sin partida" : "no save";
+        if (!i.valid) return es ? "sin partida" : MenuZh.text("no save");
         String who = !i.names.isEmpty() ? i.names
-                : es ? (i.hunters == 1 ? "1 cazador" : i.hunters + " cazadores") : (i.hunters == 1 ? "1 hunter" : i.hunters + " hunters");
-        return who + (es ? " · guardada el " : " · saved ") + when(i.time) + " · " + size(i.size);
+                : es ? (i.hunters == 1 ? "1 cazador" : i.hunters + " cazadores") : (i.hunters == 1 ? MenuZh.text("1 hunter") : i.hunters + " hunters");
+        return who + (es ? " · guardada el " : MenuZh.text(" · saved ")) + when(i.time) + " · " + size(i.size);
     }
 
     // ---- choosing a folder
@@ -204,14 +204,14 @@ final class SaveFolder {
         String p = picked.getAbsolutePath();
         if (p.contains("/Android/data/") || p.endsWith("/Android/data") || p.contains("/Android/obb"))
             return es ? "Esa carpeta es de una app y Android la mantiene cerrada. Elige otra."
-                      : "That folder belongs to an app, and Android keeps it closed. Choose another one.";
+                      : MenuZh.text("That folder belongs to an app, and Android keeps it closed. Choose another one.");
         String own = home(c).getAbsolutePath();
         if (p.equals(own) || p.startsWith(own + "/"))
             return es ? "Esa es la carpeta propia del juego. Elige otra, o usa \"Usar la carpeta propia del juego\"."
-                      : "That is the game's own folder. Choose another one, or use \"Use the game's own folder\".";
+                      : MenuZh.text("That is the game's own folder. Choose another one, or use \"Use the game's own folder\".");
         if (!picked.isDirectory() || AppHome.probe(picked) != 0)
             return es ? "El juego no puede escribir en esa carpeta. Elige una en la memoria del teléfono."
-                      : "The game can't write in that folder. Choose one in the phone's storage.";
+                      : MenuZh.text("The game can't write in that folder. Choose one in the phone's storage.");
         return null;
     }
 
@@ -248,8 +248,8 @@ final class SaveFolder {
         try {
             if (!path.isEmpty()) {
                 File to = new File(path);
-                if (!to.isDirectory() && !to.mkdirs()) throw new IOException(es ? "no se pudo crear " + to : "couldn't make " + to);
-                if (AppHome.probe(to) != 0) throw new IOException(es ? "no se puede escribir en " + to : "can't write in " + to);
+                if (!to.isDirectory() && !to.mkdirs()) throw new IOException(es ? "no se pudo crear " + to : MenuZh.text("couldn't make ") + to);
+                if (AppHome.probe(to) != 0) throw new IOException(es ? "no se puede escribir en " + to : MenuZh.text("can't write in ") + to);
                 Info there = describe(to), here = describe(from);
                 if (!to.equals(from)) {
                     if (!keepFolder || !there.valid) {

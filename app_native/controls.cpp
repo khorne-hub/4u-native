@@ -31,6 +31,7 @@
 #include "item_wheel_ui.h"
 #include "padmap.h"
 #include "settings_panel.h"
+#include "settings_zh.h"
 #include "touch.h"
 #include "ui.h"
 
@@ -279,6 +280,12 @@ void input_report() {
             const char* q1 = static_cast<const char*>(std::memchr(p, '"', n));
             const char* q2 = q1 ? static_cast<const char*>(std::memchr(q1 + 1, '"', n - (q1 + 1 - p))) : nullptr;
             const std::string who = q1 && q2 ? std::string(q1 + 1, q2) : std::string();
+            if (settings_language() == 2) {
+                char text[1024];
+                std::snprintf(text, sizeof text, settings_zh("%s sends a keyboard's keys: it is in its keyboard mode, and the game reads only some of its buttons. Switch it to its controller (Android) mode, often a button held with another (see its manual), or bind its keys under the gear, Controls, Keyboard and mouse, Keybinds."),
+                              who.empty() ? settings_zh("Your controller") : who.c_str());
+                settings_panel_notice(text, text, 14);
+            } else
             settings_panel_notice((who.empty() ? std::string("Your controller") : who) +
                                       " sends a keyboard's keys: it is in its keyboard mode, and the game reads only some of "
                                       "its buttons. Switch it to its controller (Android) mode, often a button held with "

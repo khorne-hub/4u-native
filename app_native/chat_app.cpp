@@ -120,7 +120,7 @@ void chat_app_frame() {
         chat::overlay_frame();
         return;
     }
-    chat::set_spanish(settings_spanish());
+    chat::set_language(settings_language());
     chat::tick();
     if (chat_test()) chat::test_lines();  // (1.0.2, tests: MH4U_CHAT_TEST)
     room_notice();

@@ -12,6 +12,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "settings_panel.h"
+#include "settings_zh.h"
 #include "ui.h"
 
 namespace kb = Port::Keyboard;
@@ -59,7 +60,7 @@ std::string to8(const std::u16string& s) {
     return out;
 }
 
-const char* say(const char* en, const char* es) { return settings_spanish() ? es : en; }
+const char* say(const char* en, const char* es) { const int lang = settings_language(); return lang == 2 ? settings_zh(en) : lang == 1 ? es : en; }
 
 // ---- the session: one per keyboard the game opens
 struct Session {
@@ -239,6 +240,7 @@ ImU32 fade(ImU32 c, float a) {
     return (c & 0x00ffffffu) | ((ImU32)std::clamp(((c >> 24) & 0xff) * a, 0.f, 255.f) << 24);
 }
 ImFont* title_font() {
+    if (settings_language() == 2) return ImGui::GetFont();
     ImGuiIO& io = ImGui::GetIO();
     return io.Fonts->Fonts.Size > 1 ? io.Fonts->Fonts[1] : ImGui::GetFont();
 }

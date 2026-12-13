@@ -99,8 +99,8 @@ public class LogShareActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(24), dp(16), dp(24), dp(18));
         box.setBackground(plate(Look.PAGE));
-        box.addView(text(crash ? (es ? "El juego se cerró por un error" : "The game stopped because of an error")
-                               : (es ? "Compartir registro" : "Share log"), 19, Look.GOLD, true));
+        box.addView(text(crash ? (es ? "El juego se cerró por un error" : MenuZh.text("The game stopped because of an error"))
+                               : (es ? "Compartir registro" : MenuZh.text("Share log")), 19, Look.GOLD, true));
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                                                                       LinearLayout.LayoutParams.WRAP_CONTENT);
         gap.setMargins(0, dp(12), 0, 0);
@@ -225,7 +225,7 @@ public class LogShareActivity extends Activity {
         }
         if (recompH || twoBuilds || library) {  // (the library to make again: the builder, on this phone, as Settings › System
                                                  // › Game code has it; the game can't start to open those)
-            Button build = button(es ? "Crear el código del juego" : "Build the game code", true);
+            Button build = button(es ? "Crear el código del juego" : MenuZh.text("Build the game code"), true);
             build.setOnClickListener(v -> {
                 waitSystemLines();
                 startActivity(new Intent(this, BuilderActivity.class).putExtra(BuilderActivity.EXTRA_FROM_ERROR, true));
@@ -248,13 +248,13 @@ public class LogShareActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         row.setPadding(0, dp(library || codeMod || cheatsOn > 0 ? 10 : 18), 0, 0);
-        Button share = button(es ? "Compartir registro" : "Share log", !(library || codeMod));
+        Button share = button(es ? "Compartir registro" : MenuZh.text("Share log"), !(library || codeMod));
         share.setOnClickListener(v -> share());
         shareButton = share;
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(46), 1);
         size.setMargins(dp(8), 0, dp(8), 0);
         row.addView(share, size);
-        Button close = button(es ? "Cerrar" : "Close", false);
+        Button close = button(es ? "Cerrar" : MenuZh.text("Close"), false);
         close.setOnClickListener(v -> finish());
         row.addView(close, new LinearLayout.LayoutParams(size));
         box.addView(row);
@@ -529,7 +529,7 @@ public class LogShareActivity extends Activity {
         sharing = true;
         final String label = shareButton.getText().toString();
         shareButton.setEnabled(false);
-        shareButton.setText(es ? "Preparando…" : "Preparing…");
+        shareButton.setText(es ? "Preparando…" : MenuZh.text("Preparing…"));
         final boolean crash = getIntent().getBooleanExtra(EXTRA_CRASH, false);
         new Thread(() -> {
             waitSystemLines();
@@ -556,7 +556,7 @@ public class LogShareActivity extends Activity {
                 send.putExtra(Intent.EXTRA_STREAM, uri);
                 send.setClipData(ClipData.newRawUri("MH4U log", uri));
                 send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(Intent.createChooser(send, es ? "Compartir registro" : "Share log"));
+                startActivity(Intent.createChooser(send, es ? "Compartir registro" : MenuZh.text("Share log")));
             });
         }, "mh4u-share").start();
     }
