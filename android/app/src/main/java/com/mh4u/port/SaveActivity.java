@@ -147,7 +147,7 @@ public class SaveActivity extends Activity {
                     (es ? "No se pudo traer la partida: " : "The save couldn't be brought in: ") + error + ".\n\n"
                     + (es ? "Tu partida quedó como estaba. Puedes intentarlo otra vez en Ajustes, Sistema, Tu partida, Importar partida."
                           : "Your save is as it was. You can try again in Settings, System, Your game, Import save.")};
-        String who = es ? (hunters == 1 ? "1 cazador" : hunters + " cazadores") : (hunters == 1 ? "1 hunter" : hunters + " hunters");
+        String who = es ? (hunters == 1 ? "1 cazador" : hunters + " cazadores") : (hunters == 1 ? MenuZh.text("1 hunter") : hunters + " hunters");
         String kept = backup == null ? "" : es ? "\n\nLa partida que tenías quedó guardada en save_backups/" + backup.getName() + "."
                                                 : "\n\nThe save you had is kept in save_backups/" + backup.getName() + ".";
         return new String[] {es ? "PARTIDA IMPORTADA" : "SAVE IMPORTED",
@@ -214,7 +214,7 @@ public class SaveActivity extends Activity {
         status = text("", 14, Look.GOLD, false);
         status.setPadding(0, dp(8), 0, dp(4));
         box.addView(status);
-        Button back = button(es ? "Volver" : "Back", false);
+        Button back = button(es ? "Volver" : MenuZh.text("Back"), false);
         back.setOnClickListener(v -> finish());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -232,7 +232,7 @@ public class SaveActivity extends Activity {
         setContentView(scroll);
 
         if (export) {
-            exportButton = button(es ? "Elegir carpeta" : "Choose a folder", true);
+            exportButton = button(es ? "Elegir carpeta" : MenuZh.text("Choose a folder"), true);
             exportButton.setOnClickListener(v -> {
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_FOLDER);
@@ -247,7 +247,7 @@ public class SaveActivity extends Activity {
             }
         } else {
             // (4u-native #16: a save the search doesn't reach, in any folder the player can point at)
-            Button folder = button(es ? "Elegir carpeta" : "Choose a folder", true);
+            Button folder = button(es ? "Elegir carpeta" : MenuZh.text("Choose a folder"), true);
             folder.setOnClickListener(v -> browse());
             list.addView(folder, row());
             status.setText(es ? "Buscando partidas..." : "Looking for saves...");
@@ -260,12 +260,12 @@ public class SaveActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30 ? !Environment.isExternalStorageManager()
                 : checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             say(es ? "El juego no tiene permiso para leer tus carpetas: elige otra vez la carpeta del juego en Ajustes para darlo."
-                   : "The game has no permission to read your folders: choose the game folder again in Settings to give it.", true);
+                   : MenuZh.text("The game has no permission to read your folders: choose the game folder again in Settings to give it."), true);
             return;
         }
         FolderBrowser.open(this, null, es ? "ELIGE LA CARPETA DE TU PARTIDA" : "CHOOSE YOUR SAVE'S FOLDER",
                 this::marks,
-                (dir, holds) -> holds ? (es ? "✓ Aquí hay una partida." : "✓ There is a save here.")
+                (dir, holds) -> holds ? (es ? "✓ Aquí hay una partida." : MenuZh.text("✓ There is a save here."))
                                       : (es ? "Entra a la carpeta de tu partida (system, user1...) o a la de tu emulador (sdmc)."
                                             : "Go into your save's folder (system, user1...) or your emulator's (sdmc)."),
                 this::chosen, null, false);
@@ -424,7 +424,7 @@ public class SaveActivity extends Activity {
 
     /** Why a save can't be brought in, in the player's words; null: it can. */
     private String problem(Source s, Map<String, File> files) {
-        if (inUse(s.data)) return es ? "Esa es la partida que el juego usa ahora." : "That is the save the game uses now.";
+        if (inUse(s.data)) return es ? "Esa es la partida que el juego usa ahora." : MenuZh.text("That is the save the game uses now.");
         if (JPN.equals(s.title))
             return es ? "Esa partida es del juego japonés (Monster Hunter 4G): MH4U no puede leerla. No se cambió nada."
                       : "That save is from the Japanese game (Monster Hunter 4G): MH4U can't read it. Nothing was changed.";
@@ -674,7 +674,7 @@ public class SaveActivity extends Activity {
         say(why, true);
         if (!isFinishing())
             Look.notice(this, es ? "NO SE PUEDE IMPORTAR" : "IT CAN'T BE IMPORTED", why,
-                    new Look.Choice(es ? "Entendido" : "OK", true, null));
+                    new Look.Choice(es ? "Entendido" : MenuZh.text("OK"), true, null));
     }
 
     private void say(String text, boolean bad) {
@@ -710,7 +710,7 @@ public class SaveActivity extends Activity {
                     say(es ? "Listo: carpeta \"" + done + "\". Copia su carpeta sdmc sobre la de Azahar o Citra."
                            : "Done: folder \"" + done + "\". Copy its sdmc folder over Azahar's or Citra's.", false);
                 else
-                    say((es ? "No se pudo copiar: " : "Could not copy it: ") + why, true);
+                    say((es ? "No se pudo copiar: " : MenuZh.text("Could not copy it: ")) + why, true);
             });
         }).start();
     }
@@ -721,7 +721,7 @@ public class SaveActivity extends Activity {
         Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
         String name = "MH4U save " + new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date());
         Uri out = DocumentsContract.createDocument(cr, parent, DocumentsContract.Document.MIME_TYPE_DIR, name);
-        if (out == null) throw new IOException(es ? "esa carpeta no admite archivos nuevos" : "that folder takes no new files");
+        if (out == null) throw new IOException(es ? "esa carpeta no admite archivos nuevos" : MenuZh.text("that folder takes no new files"));
         int copied = 0;
         for (String t : new String[] {"00126300", "00126100"}) {
             File save = saveDir(this, t);

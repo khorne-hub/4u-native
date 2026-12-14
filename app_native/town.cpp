@@ -78,7 +78,7 @@ ImVec2 g_finger_p;
 #ifndef __ANDROID__
 const char* T(const char* english) { return pc_words(settings_text(settings_spanish() ? 1 : 0, english)); }  // (a PC's words)
 #else
-const char* T(const char* english) { return settings_text(settings_spanish() ? 1 : 0, english); }
+const char* T(const char* english) { return settings_text(settings_language(), english); }
 #endif
 bool is_view(Mode m) { return m == VIEW_MENU || m == VIEW_PANEL; }
 float ease(float t) {
@@ -252,6 +252,7 @@ void action_icon(ImDrawList* dl, int a, ImVec2 c, float s, ImU32 col) {
     }
 }
 ImFont* title_font() {
+    if (settings_language() == 2) return ImGui::GetFont();
     ImGuiIO& io = ImGui::GetIO();
     return io.Fonts->Fonts.Size > 1 ? io.Fonts->Fonts[1] : ImGui::GetFont();
 }

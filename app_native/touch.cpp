@@ -270,7 +270,7 @@ std::string combo_text(uint64_t m) {
 }
 
 // The interface's language: the words the editor shows, in Spanish where the settings say (settings_locale.h)
-const char *T(const char *english) { return settings_text(settings_spanish() ? 1 : 0, english); }
+const char *T(const char *english) { return settings_text(settings_language(), english); }
 
 // what android_main.cpp knows of the game (ui_set_game_state)
 UiGameState g_game;
@@ -5695,7 +5695,7 @@ void menu_ab_draw(ImDrawList *dl, ImFont *font, const State &s, float w, float h
 
 void draw(State &s, float w, float h) {
     ImFont *font = ImGui::GetFont();
-    ImFont *title = g_title_font ? g_title_font : font;
+    ImFont *title = g_title_font && settings_language() != 2 ? g_title_font : font;
     ImDrawList *dl = ImGui::GetBackgroundDrawList();  // (under the app's own windows: the settings, later)
     g_draw_menu = s.menu, g_draw_bottom = g_bottom.ok, g_draw_skip = Port::Hooks::SkipOffered();
     g_draw_map_hidden = s.edit ? s.hud_at[HP_MAP][3] != 0 : g_game.hud[HP_MAP].hidden != 0;

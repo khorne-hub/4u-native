@@ -100,8 +100,26 @@ void ui_init(SDL_Window* window, SDL_Renderer* renderer, const std::string& data
     const char* serif = first_font({"/system/fonts/NotoSerif-Bold.ttf", "/system/fonts/NotoSerif-Regular.ttf"});
 #endif
     ImFont* font = sans ? io.Fonts->AddFontFromFileTTF(sans, cfg.SizePixels, &cfg) : nullptr;
-    if (!font) io.Fonts->AddFontDefaultVector(&cfg);
-    if (serif) io.Fonts->AddFontFromFileTTF(serif, cfg.SizePixels, &cfg);  // (Fonts[1]: touch.cpp's titles)
+    if (!font) font = io.Fonts->AddFontDefaultVector(&cfg);
+#ifdef __ANDROID__
+    auto merge_chinese = [&]() {
+    size_t cjk_size = 0;
+    if (void* cjk = SDL_LoadFile("fonts/menu-zh.ttf", &cjk_size)) {
+        ImFontConfig fallback = cfg;
+        fallback.MergeMode = true;
+        void* owned = ImGui::MemAlloc(cjk_size);
+        SDL_memcpy(owned, cjk, cjk_size);
+        SDL_free(cjk);
+        io.Fonts->AddFontFromMemoryTTF(owned, static_cast<int>(cjk_size), cfg.SizePixels, &fallback);
+    }
+    };
+    merge_chinese();
+#endif
+    if (serif && io.Fonts->AddFontFromFileTTF(serif, cfg.SizePixels, &cfg)) {
+#ifdef __ANDROID__
+        merge_chinese();
+#endif
+    }
     std::fprintf(stderr, "[Info] App: ImGui %s, font %s, titles %s\n", IMGUI_VERSION, sans ? sans : "ImGui's",
                  serif ? serif : "the same");
     ImGui::StyleColorsDark();

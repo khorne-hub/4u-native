@@ -1,5 +1,8 @@
 // The chat's texts: chat_text.h. Spanish follows the ports' rules (never the console maker's or the publisher's names).
 #include "chat_text.h"
+#ifdef __ANDROID__
+#include "../settings_zh.h"
+#endif
 
 #include <atomic>
 #include <cstdint>
@@ -9,7 +12,7 @@
 
 namespace chat {
 namespace {
-std::atomic<bool> g_es{false};
+std::atomic<int> g_language{0};
 std::string fmt1(const char *f, const std::string &a) {
     char b[512];
     snprintf(b, sizeof b, f, a.c_str());
@@ -31,8 +34,15 @@ bool share_usable(const Line &l) {
     return g.empty() || g == game();
 }
 
-void set_spanish(bool on) { g_es = on; }
-bool spanish() { return g_es; }
+void set_language(int language) { g_language = language; }
+bool spanish() { return g_language == 1; }
+const char *t(const char *en, const char *es) {
+    const int language = g_language.load();
+#ifdef __ANDROID__
+    if (language == 2) return settings_zh(en);
+#endif
+    return language == 1 ? es : en;
+}
 
 std::string explain(const std::string &coded) {
     if (coded.size() < 2 || coded[0] != '\x01') return coded;

@@ -135,7 +135,7 @@ public class DriverActivity extends Activity {
         plate.setCornerRadius(dp(6));
         box.setBackground(plate);
         TextView title = new TextView(this);
-        title.setText(es ? "DRIVER DE GPU" : "GPU DRIVER");
+        title.setText(es ? "DRIVER DE GPU" : MenuZh.text("GPU DRIVER"));
         title.setTextColor(Look.GOLD);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         title.setTypeface(Typeface.DEFAULT_BOLD);
