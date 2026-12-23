@@ -217,6 +217,7 @@ struct Draft {
     std::string hud_size;  // (1.0.2: mh4u.ini hud_size, the HUD's size in percent, 60 to 100)
     std::string kick, target, skip, skip_end, skip_end_hold;
     std::string gather_all;  // (Gameplay, Gathering: a gather gives all the point had left, mh4n gather.cpp, 1.0.1)
+    std::string transmog, transmog_page, hide_helmet;  // (Gameplay, Appearance: mh4n transmog.cpp)
     std::string net_sync;    // (Multiplayer: wait for a player who stalls, mh4n netsync_native.h, 1.0.2)
     // (Multiplayer > Monster health, MHGU's [Monster HP] rows: mh4n port/src/online.cpp; factors as text, "1.00")
     std::string monster_hp[4], monster_hp_village;
@@ -339,6 +340,7 @@ Draft defaults() {
     d.steady = "off";
     d.kick = "ZR", d.target = "ZL", d.skip = "ZR", d.skip_end = "ZL+ZR", d.skip_end_hold = "1.0";
     d.gather_all = "off";
+    d.transmog = "off", d.transmog_page = "15", d.hide_helmet = "off";
     d.net_sync = "off";
     for (std::string& f : d.monster_hp) f = "1.00";  // (the game's health, as MHGU's come)
     d.monster_hp_village = "2.00";                    // (MHGU's HubHP)
@@ -943,6 +945,9 @@ Draft load() {
     d.skip_end_hold = game_option_get("skip_end_hold", f.skip_end_hold);
     d.qol_gather = game_option_get("qol_hold_gather", f.qol_gather);
     d.gather_all = game_option_get("gather_all", f.gather_all);
+    d.transmog = game_option_get("transmog", f.transmog);
+    d.transmog_page = game_option_get("transmog_page", f.transmog_page);
+    d.hide_helmet = game_option_get("hide_helmet", f.hide_helmet);
     d.net_sync = game_option_get("net_sync", f.net_sync);
     for (int i = 0; i < 4; ++i)
         d.monster_hp[i] = game_option_get(("monster_hp_" + std::to_string(i + 1)).c_str(), f.monster_hp[i]);
@@ -1191,6 +1196,7 @@ bool save() {
         {"kick", &Draft::kick},     {"target", &Draft::target},           {"skip", &Draft::skip},
         {"skip_end", &Draft::skip_end}, {"skip_end_hold", &Draft::skip_end_hold},
         {"gather_all", &Draft::gather_all},
+        {"transmog", &Draft::transmog}, {"transmog_page", &Draft::transmog_page}, {"hide_helmet", &Draft::hide_helmet},
         {"net_sync", &Draft::net_sync},
         {"qol_hold_gather", &Draft::qol_gather}, {"qol_flex_cancel", &Draft::qol_flex},
         {"qol_sharpen_cancel", &Draft::qol_sharpen}, {"qol_rewards_no_limit", &Draft::qol_rewards},
@@ -4553,6 +4559,43 @@ void gather_rows(std::vector<Row>& r) {
 void reset_gather() { s.draft.gather_all = defaults().gather_all; }
 // (before After a quest, order 60, so that its rows stay under its header)
 MENU_ENTRY("gameplay", 50, gather_rows, reset_gather);
+// The look from the equipment box and Hide the helmet (mh4n
+// port/src/transmog.cpp: transmog, transmog_page and hide_helmet in mh4u.ini, applied the next time the game looks at
+// the hunter's models). Off by default: the worn armor's look.
+void look_rows(std::vector<Row>& r) {
+    Draft& c = s.draft;
+    header(r, "look.head", en_es("Appearance", "Apariencia"));
+    add_switch(r, "look.box", en_es("Look from the equipment box", "Aspecto desde el baúl de equipo"), &c.transmog, "transmog");
+    r.back().help = en_es("Your hunter is drawn with the armor in the first five places of this page of the equipment box: "
+                          "put the head, chest, arm, waist and leg pieces you like there, in any order. A part with no "
+                          "piece there keeps its own look. Only the look changes: the stats, the skills and what other "
+                          "hunters see stay the worn armor's.",
+                          "Tu cazador se dibuja con la armadura de los primeros cinco lugares de esta página del baúl de "
+                          "equipo: pon allí las piezas de cabeza, torso, brazos, cintura y piernas que quieras, en "
+                          "cualquier orden. Una parte sin pieza allí conserva su aspecto. Solo cambia el aspecto: las "
+                          "estadísticas, las habilidades y lo que ven los demás cazadores siguen siendo los de la armadura "
+                          "puesta.");
+    Row row;
+    const int page = std::clamp(std::atoi(c.transmog_page.c_str()), 1, 15);
+    row.id = "look.page", row.title = en_es("Box page for the look", "Página del baúl para el aspecto");
+    row.key = "transmog_page", row.value = fmt("%d", page);
+    row.number = true;
+    row.enabled = is_on(c.transmog);
+    row.cold = game_option_needs_restart("transmog_page");
+    row.adjust = [page](int d) { s.draft.transmog_page = std::to_string(std::clamp(page + d, 1, 15)); };
+    r.push_back(std::move(row));
+    add_switch(r, "look.helmet", en_es("Hide the helmet", "Ocultar el casco"), &c.hide_helmet, "hide_helmet");
+    r.back().help = en_es("Your hunter's face and hair show with any head piece worn. Only the look changes: the head "
+                          "piece's stats and skills stay, and other hunters still see it.",
+                          "La cara y el pelo de tu cazador se ven con cualquier casco puesto. Solo cambia el aspecto: las "
+                          "estadísticas y habilidades del casco siguen, y los demás cazadores lo siguen viendo.");
+}
+void reset_look() {
+    Draft f = defaults();
+    s.draft.transmog = f.transmog, s.draft.transmog_page = f.transmog_page, s.draft.hide_helmet = f.hide_helmet;
+}
+// (after Gathering, order 50, and before After a quest, order 60)
+MENU_ENTRY("gameplay", 55, look_rows, reset_look);
 void rows_gameplay_60(std::vector<Row>& r) {
     Draft& c = s.draft;
     header(r, "end.head", tr("After a quest"));

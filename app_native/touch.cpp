@@ -2486,6 +2486,11 @@ void map_toggle() {
     game_option_set("hud_map", hud_value(v));
     fprintf(stderr, "[touch] the map's button: the map %s\n", v[3] != 0 ? "hidden" : "shown");
 }
+// With the controls hidden by a controller or by off, the map's button stays beside the settings button:
+// a controller has no button for the map. In a quest, with show_map_button on, and not under the touch screen's corner
+bool map_alone(const State &s) {
+    return s.gear_only && in_mode(C_MAPTOG, s.menu) && !covered(s.layout, C_MAPTOG, s.w, s.h);
+}
 void edit_begin(State &s) {
 #ifndef __ANDROID__
     g_edit_hud = !s.visible && g_set.controls != TOUCH_ON;  // (no touch controls on the screen: the HUD's parts alone)
@@ -3369,6 +3374,15 @@ bool finger_event(const SDL_Event &e) {
                 f->kind = F_BUTTON, f->ctl = C_SETTINGS, f->part = part;  // (a tap opens the settings, as when they show)
                 haptics_tap();
                 return true;
+            }
+            if (map_alone(s)) {  // (its own circle, not hit()'s: the hidden buttons near it take nothing)
+                const Geo g = place(s.layout, C_MAPTOG, s.w, s.h);
+                if (hypotf(x - g.c.x, y - g.c.y) < g.r * 1.22f) {
+                    f->kind = F_BUTTON, f->ctl = C_MAPTOG, f->done = true;
+                    haptics_tap();
+                    map_toggle();
+                    return true;
+                }
             }
             if (chat::bubble_down(e.tfinger.x, e.tfinger.y)) {  // (the chat button: chat/chat_overlay.cpp)
                 f->kind = F_CHAT;
@@ -5711,6 +5725,7 @@ void draw(State &s, float w, float h) {
     if (!s.visible) {  // (hidden: the settings button alone, a little fainter; the lock-on's ring, opaque as the HUD. Hidden
                        // by a long press: nothing of the port's but its cues)
         if (s.gear_only && !covered(s.layout, C_SETTINGS, w, h)) control(dl, font, s.layout, C_SETTINGS, w, h, s, a * .75f);
+        if (map_alone(s)) control(dl, font, s.layout, C_MAPTOG, w, h, s, a * (s.menu ? .4f : .75f));
         if (target.ok && !s.user_hidden) target_hint(dl, target, h, 1.0f, now);
         hide_cues(dl, font, s, w, h, now);
         return;

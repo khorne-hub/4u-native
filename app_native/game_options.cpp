@@ -24,6 +24,7 @@ const char* const kLive[] = {"fps", "refresh_rate", "steady", "dither", "antiali
                              "target", "skip", "skip_panel", "skip_hint", "touch_overlay", "quest_overlay",
                              "target_overlay", "hud_edges", "bloom", "motion_blur", "depth_of_field", "radial_blur",
                              "haze", "skip_end", "skip_end_hold", "gather_all", "qol_hold_gather", "qol_flex_cancel",
+                             "transmog", "transmog_page", "hide_helmet",  // (transmog.cpp)
                              "qol_sharpen_cancel", "qol_rewards_no_limit", "rewards_send_all",
                              "single_screen", "effects", "grass", "event_skip", "eat_fast", "monsters_on_map", "damage_numbers",
                              "monster_health_bar", "quick_items", "bow_aim", "damage_number_burst", "net_sync",

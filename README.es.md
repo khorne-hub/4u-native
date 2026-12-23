@@ -228,7 +228,8 @@ partida se copia a mano.
 
 ### Mandos y teclado
 
-- Un mando oculta los controles táctiles, y vuelven cuando se desconecta. **START y SELECT juntos** abren las opciones
+- Un mando oculta los controles táctiles, y vuelven cuando se desconecta. En una cacería queda el **Botón del mapa**, junto
+  al de las opciones, si está activado: un mando no tiene botón para el mapa. **START y SELECT juntos** abren las opciones
   desde cualquier mando
 - La palanca derecha gira la cámara, sin la opción Circle Pad Pro del juego. Su clic fija el objetivo
 - **Acciones del pueblo sin la pantalla táctil:** Tarjetas del Gremio, Gestos, Amigos y Cazadores de alquiler desde una
@@ -727,6 +728,16 @@ Y dos más, como en el port del MHXX:
 - **Comer y beber más rápido:** pociones, bebidas y carne tan rápido como con la habilidad Comer rápido, sin tenerla;
   **Más rápido aún** acelera todavía más las bebidas. Igual no se puede caminar mientras bebes. Viene apagada; al
   apagarla, se corta en el acto.
+
+**Juego**, **Apariencia** cambia cómo se ve tu cazador en tu propia pantalla, en el pueblo y en las misiones. Las dos
+opciones vienen apagadas, y las estadísticas, las habilidades y lo que ven los demás cazadores siguen siendo los de la
+armadura puesta:
+
+- **Aspecto desde el baúl de equipo:** tu cazador se dibuja con la armadura de los primeros cinco lugares de una página
+  del baúl de equipo (**Página del baúl para el aspecto**, la 15 por defecto). Pon allí las piezas de cabeza, torso,
+  brazos, cintura y piernas que quieras, en cualquier orden; una parte sin pieza allí conserva su aspecto. Si lo cambias
+  durante una misión, se ve desde la siguiente.
+- **Ocultar el casco:** la cara y el pelo de tu cazador se ven con cualquier casco puesto.
 
 La espera después de una misión ya se puede terminar antes: mantén ZL y ZR (engranaje, **Juego**, **Terminar la
 espera**), como hace con A y B el *Skip Quest End Timer* de jM5557.
