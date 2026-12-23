@@ -59,8 +59,8 @@ if (-not $python) {
 Add-Type -AssemblyName System.Windows.Forms
 if (-not $Cia) {
     $dialog = New-Object System.Windows.Forms.OpenFileDialog
-    $dialog.Title = (T "Tu actualización 1.3.0 de MH4U (USA), descifrada (.cia)" "Your decrypted MH4U USA v1.3.0 update (.cia)")
-    $dialog.Filter = "CIA (*.cia)|*.cia|All files (*.*)|*.*"
+    $dialog.Title = (T "La actualización de tu juego, descifrada (.cia); MH4G de Corea no tiene: elige el juego" "Your game's decrypted update (.cia); MH4G KOR has none: choose the game itself")
+    $dialog.Filter = "CIA, 3DS (*.cia;*.3ds;*.cci)|*.cia;*.3ds;*.cci|All files (*.*)|*.*"
     if ($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { Write-Host (T "No elegiste ningún archivo." "No file chosen."); Finish 1 }
     $Cia = $dialog.FileName
 }
@@ -74,8 +74,8 @@ if (-not $Game -and -not $NoGame) {
         $Game = $beside[0].FullName
     } else {
         $dialog = New-Object System.Windows.Forms.OpenFileDialog
-        $dialog.Title = (T "Tu juego MH4U (USA), descifrado (.3ds o .cci): la librería sale más rápida. Cancelar para seguir sin él." `
-                           "Your decrypted MH4U USA game (.3ds or .cci): it makes a faster library. Cancel to go on without it.")
+        $dialog.Title = (T "Tu juego, descifrado (.3ds o .cci): la librería sale más rápida. Cancelar para seguir sin él." `
+                           "Your decrypted game (.3ds or .cci): it makes a faster library. Cancel to go on without it.")
         $dialog.Filter = "3DS (*.3ds;*.cci)|*.3ds;*.cci|All files (*.*)|*.*"
         if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $Game = $dialog.FileName }
     }

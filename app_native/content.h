@@ -28,6 +28,12 @@ std::string content_take_port_cheats(const std::string& text);
 const std::string& content_user_dir();
 // The game's title, whose cheats file and mods these are: the USA game's unless the game folder says otherwise.
 constexpr unsigned long long kContentTitle = 0x0004000000126300ull;
+// The games whose touch screen single-screen mode hides: the USA one, and MH4G JPN (000400000011D700) and KOR
+// (0004000000153200), whose libraries are made with every address of the mode and whose menus were seen on the top
+// screen (the save's choice, the town's pouch)
+constexpr bool content_one_screen(unsigned long long title) {
+    return title == kContentTitle || title == 0x000400000011D700ull || title == 0x0004000000153200ull;
+}
 // S51: the game's title from a game folder's exheader.bin (its program id; an update's counts as the base game's): USA
 // 0004000000126300, EUR 0004000000126100; kContentTitle when it can't be read. The runtime names the mods folder and
 // the cheats file by it, so the Mods and Cheats pages must too.

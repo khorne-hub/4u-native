@@ -9,7 +9,12 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <initializer_list>
+#include <iterator>
+#include <string>
+#include <vector>
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -79,6 +84,32 @@ bool ui_drawable() {
 
 }  // namespace
 
+static bool g_hangul_font = false, g_japanese_font = false;  // (the interface's font has Hangul; kana and kanji)
+bool ui_hangul() { return g_hangul_font; }
+bool ui_japanese() { return g_japanese_font; }
+
+// A font file merged into the font made last (its letters where that one has none), read once for the interface's font and
+// the titles'. `exclude`: ranges left to the fonts after it.
+struct MergedFont {
+    std::string path;
+    int face = 0;
+    std::vector<unsigned char> data;  // (the atlas keeps pointing at it)
+};
+static bool merge_font(MergedFont& f, float size, const ImWchar* exclude) {
+    if (f.data.empty()) {
+        std::ifstream in(std::filesystem::path(f.path), std::ios::binary);
+        f.data.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    if (f.data.empty()) return false;
+    ImFontConfig merge;
+    merge.MergeMode = true;
+    merge.SizePixels = size;
+    merge.FontNo = f.face;
+    merge.FontDataOwnedByAtlas = false;
+    merge.GlyphExcludeRanges = exclude;
+    return ImGui::GetIO().Fonts->AddFontFromMemoryTTF(f.data.data(), static_cast<int>(f.data.size()), size, &merge) != nullptr;
+}
+
 void ui_init(SDL_Window* window, SDL_Renderer* renderer, const std::string& data_dir) {
     g_renderer = renderer;
     g_window = window;
@@ -101,9 +132,48 @@ void ui_init(SDL_Window* window, SDL_Renderer* renderer, const std::string& data
 #endif
     ImFont* font = sans ? io.Fonts->AddFontFromFileTTF(sans, cfg.SizePixels, &cfg) : nullptr;
     if (!font) io.Fonts->AddFontDefaultVector(&cfg);
-    if (serif) io.Fonts->AddFontFromFileTTF(serif, cfg.SizePixels, &cfg);  // (Fonts[1]: touch.cpp's titles)
-    std::fprintf(stderr, "[Info] App: ImGui %s, font %s, titles %s\n", IMGUI_VERSION, sans ? sans : "ImGui's",
-                 serif ? serif : "the same");
+    // A Japanese and a Korean font merged into it: MH4G's names on the health bars and the item wheel, and the menu's own
+    // words in those languages (locale_cjk.h), which the interface's fonts have no glyphs for; hunt_bars.cpp leaves out a
+    // name the font lacks. The Japanese one first, without its Hangul: the kanji are its own shapes (a Korean font's hanja
+    // are the old forms, and it lacks many kanji), the Hangul the Korean font's. The first one of each list that loads (a
+    // variable CFF2 font doesn't: stb_truetype reads glyf and CFF outlines only); {path, the face in a .ttc}. Android: a
+    // font the player put in the app's folder (japanese.ttf, hangul.ttf..., beside imgui.ini), else the phone's own. Only
+    // fonts known to have the letters: One UI's SECCJK-Regular.ttc has no Hangul (OneUISansKR-VF.ttf is its Hangul one).
+    static const ImWchar kHangul[] = {0x1100, 0x11FF, 0x3130, 0x318F, 0xA960, 0xA97F, 0xAC00, 0xD7FF, 0};
+    static MergedFont japanese, hangul;
+#ifdef _WIN32
+    const std::vector<MergedFont> japanese_fonts = {{"C:/Windows/Fonts/YuGothB.ttc", 0}, {"C:/Windows/Fonts/meiryob.ttc", 0},
+                                                    {"C:/Windows/Fonts/meiryo.ttc", 0}, {"C:/Windows/Fonts/msgothic.ttc", 0}};
+    const std::vector<MergedFont> hangul_fonts = {{"C:/Windows/Fonts/malgunbd.ttf", 0}, {"C:/Windows/Fonts/malgun.ttf", 0}};
+#else
+    const std::vector<MergedFont> japanese_fonts = {
+        {data_dir + "/japanese.ttf", 0}, {data_dir + "/japanese.otf", 0}, {data_dir + "/japanese.ttc", 0},
+        {"/system/fonts/NotoSansCJK-Regular.ttc", 0}, {"/system/fonts/NotoSansJP-Regular.otf", 0},
+        {"/system/fonts/SECCJK-Regular.ttc", 0}};
+    const std::vector<MergedFont> hangul_fonts = {
+        {data_dir + "/hangul.ttf", 0}, {data_dir + "/hangul.otf", 0}, {data_dir + "/hangul.ttc", 0},
+        {"/system/fonts/OneUISansKR-VF.ttf", 0}, {"/system/fonts/NotoSansKR-Regular.otf", 0},
+        {"/system/fonts/NotoSansCJK-Regular.ttc", 1}, {"/system/fonts/NotoSansCJK-Regular.ttc", 0},
+        {"/system/fonts/NotoSansCJKkr-Regular.otf", 0}, {"/system/fonts/NanumGothic.ttf", 0}};
+#endif
+    auto first_merged = [&](const std::vector<MergedFont>& fonts, const char* what, const ImWchar* exclude, MergedFont* out) {
+        for (const MergedFont& f : fonts) {
+            if (!first_font({f.path.c_str()})) continue;
+            *out = f;
+            if (merge_font(*out, cfg.SizePixels, exclude)) return true;
+            std::fprintf(stderr, "[Info] App: the %s font %s (face %d) didn't load: the next one\n", what, f.path.c_str(), f.face);
+        }
+        *out = MergedFont();
+        return false;
+    };
+    g_japanese_font = first_merged(japanese_fonts, "Japanese", kHangul, &japanese);
+    g_hangul_font = first_merged(hangul_fonts, "Hangul", nullptr, &hangul);
+    ImFont* titles = serif ? io.Fonts->AddFontFromFileTTF(serif, cfg.SizePixels, &cfg) : nullptr;  // (Fonts[1]: touch.cpp's titles)
+    // (and into the titles' font: Georgia and Noto Serif have neither)
+    if (titles && g_japanese_font) merge_font(japanese, cfg.SizePixels, kHangul);
+    if (titles && g_hangul_font) merge_font(hangul, cfg.SizePixels, nullptr);
+    std::fprintf(stderr, "[Info] App: ImGui %s, font %s, titles %s, Hangul %s, Japanese %s\n", IMGUI_VERSION, sans ? sans : "ImGui's",
+                 serif ? serif : "the same", g_hangul_font ? hangul.path.c_str() : "none", g_japanese_font ? japanese.path.c_str() : "none");
     ImGui::StyleColorsDark();
     ImGui::GetStyle().FontSizeBase = cfg.SizePixels;
     ImGui_ImplSDL3_InitForSDLRenderer(window, renderer);

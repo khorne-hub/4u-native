@@ -560,6 +560,33 @@ def load_functions(path: str) -> list[Function]:
             for r in bft.read_tsv(path)]
 
 
+def add_manual(shifts: Shifts, path: str) -> int:
+    """Adds the address pairs of a hand-made file (<source> <destination>  # why, one per line) to the map as
+    4-byte intervals: addresses build_shifts left out (code a version changed, data it moved further), found by
+    comparing the two versions. An address the map already translates must translate the same, or it is an error."""
+    added = 0
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            parts = line.split("#", 1)[0].split()
+            if not parts:
+                continue
+            src, dst = int(parts[0], 16), int(parts[1], 16)
+            have = shifts.translate(src)
+            if have is not None:
+                if have != dst:
+                    raise SystemExit(f"{path}:{n}: 0x{src:08x} is 0x{have:08x} in the map, not 0x{dst:08x}")
+                continue
+            in_data = shifts.data and shifts.data[0] <= src < shifts.data[1]
+            target = shifts.data_intervals if in_data else shifts.intervals
+            target.append((src, src + 4, dst - src))
+            added += 1
+    shifts.intervals.sort()
+    shifts.starts = [s for s, _, _ in shifts.intervals]
+    shifts.data_intervals.sort()
+    shifts.data_starts = [s for s, _, _ in shifts.data_intervals]
+    return added
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -572,6 +599,11 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--src-name", default="USA v1.3.0")
     b.add_argument("--name", required=True, help="the destination version, for the file's header")
     b.add_argument("-o", "--out", required=True)
+    b.add_argument("--max-delta", type=lambda s: int(s, 0), default=None,
+                   help="how far a code or data pointer may move and still be the same pointer (default 0x10000): "
+                        "a version whose sections moved further, such as MH4G KOR's .rodata and .data, needs more")
+    b.add_argument("--manual", help="a file of address pairs found by hand (<source> <destination>  # why), for "
+                                    "addresses the map leaves out: each one is added as a 4-byte interval")
     t = sub.add_parser("translate", help="print the destination address of source addresses")
     t.add_argument("shifts")
     t.add_argument("addresses", nargs="+")
@@ -584,12 +616,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"0x{int(a, 16):08x} -> " + ("unmapped" if r is None else f"0x{r:08x}"))
         return 0
 
+    if args.max_delta is not None:
+        global MAX_POINTER_DELTA, MAX_DATA_DELTA
+        MAX_POINTER_DELTA = MAX_DATA_DELTA = args.max_delta
     src, src_h, src_code = load_image(args.src_exheader, args.src_code)
     dst, dst_h, dst_code = load_image(args.dst_exheader, args.dst_code)
     problems = same_layout(src_h, dst_h)
     if problems:
         print("the two versions' data differ (" + "; ".join(problems) + "): the map gets a data section")
     shifts, report = build_shifts(src, dst, load_functions(args.functions))
+    manual = add_manual(shifts, args.manual) if args.manual else 0
     shifts.header = [
         f"Shifts from {args.src_name} (code sha1 {hashlib.sha1(src_code).hexdigest()}) "
         f"to {args.name} (code sha1 {hashlib.sha1(dst_code).hexdigest()}).",
@@ -597,6 +633,9 @@ def main(argv: list[str] | None = None) -> int:
         "source addresses in [start, end) are at address + shift. The text section covers .text;" + (
             " the data section .rodata to the end of .bss (an address there in no interval has no translation)."
             if shifts.data else " outside .text, addresses are the same."),
+    ] + ([f"Pointer limit (--max-delta): 0x{args.max_delta:x}."] if args.max_delta is not None else []) + (
+        [f"{manual} addresses found by hand added as 4-byte intervals ({os.path.basename(args.manual)})."]
+        if manual else []) + [
         f"{report['mapped']}/{report['functions']} listed functions mapped, "
         f"{report['cross_checked']} branches and code pointers cross-checked"
         + (f", {report['data_points']} data addresses used by the code compared." if shifts.data else "."),

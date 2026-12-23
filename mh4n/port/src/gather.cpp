@@ -106,10 +106,10 @@ constexpr u32 ITEMS_TABLE = 0x5a4;      // the point's item table
 constexpr u32 SPLAYER_UNITS = 0xa98;    // uPlayer*[4], by player number
 constexpr u32 GAME_CONTROL_PLAYER = 0x2f;     // s8: this console's player number
 constexpr u32 GAME_CONTROL_NO_UNITS = 0x5a;   // u8: 1 where sPlayer has no units (the towns)
-constexpr u32 SAVE_GATHERS = 0xf236;    // u8: the save's gather count (0x00c2347c), +1 the rare ones' (0x00c260f0)
-constexpr u32 HOLDER_QUEST = 0xad50;    // u32: the quest's number
+GameOffset SAVE_GATHERS{0xf236, 0xf232, 0xf232};  // u8: the save's gather count (0x00c2347c), +1 the rare ones' (0x00c260f0)
+GameOffset HOLDER_QUEST{0xad50, 0xad50, 0xad4c};  // u32: the quest's number
 constexpr u32 HOLDER_STEP = 0xad20;     // u8: the first quests' step
-constexpr u32 HOLDER_NOTES = 0xe220;
+GameOffset HOLDER_NOTES{0xe220, 0xda20, 0xda18};
 constexpr u32 WINDOW_UP = 0x04;
 constexpr int MAX_EXTRA = 40;           // (a point has a handful: anything past this is not a point's)
 

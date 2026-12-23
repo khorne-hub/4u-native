@@ -71,6 +71,7 @@ Mod Describe(const std::string& folder, const std::string& name) {
     }
     m.exheader = Exists(p / "exheader.bin");
     m.code = m.code || m.exheader;
+    m.keeps_screens = Exists(p / "keeps_screens.txt");
     return m;
 }
 

@@ -20,6 +20,7 @@
 #include "imgui.h"
 #include "quick_items.h"
 #include "settings_panel.h"
+#include "locale_cjk.h"
 #include "town.h"
 #include "ui.h"
 
@@ -30,7 +31,10 @@ Uint64 g_tap_until = 0;  // a key's tap on the touch screen: held until then (SD
 int g_tap_x = 0, g_tap_y = 0;
 constexpr Uint64 kTapMs = 150;  // (some of the game's frames, at any frame rate it holds)
 
-const char* L(const char* en, const char* es) { return settings_spanish() ? es : en; }
+const char* L(const char* en, const char* es) {
+    if (const char* own = cjk_of(en)) return own;  // (its Korean or Japanese: locale_cjk.h)
+    return settings_spanish() ? es : en;
+}
 
 void help_set(bool on, const char* why) {
     if (on == g_help) return;
@@ -496,6 +500,10 @@ const Swap kSwapsEn[] = {
     {" tap)", " click)"},
 };
 bool has_words(const char* t) {
+    // (a text in Korean or Japanese says a PC's words already, locale_cjk.h; in UTF-8 kana, kanji and Hangul start with
+    // 0xE3 to 0xED)
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(t); *p != 0; p++)
+        if (*p >= 0xE3 && *p <= 0xED) return false;
     static const char* const kTriggers[] = {"phone", "Phone", "Wi-Fi", "tap", "Tap", "teléfono", "toque", "Toca", " toca "};
     for (const char* k : kTriggers)
         if (std::strstr(t, k) != nullptr) return true;

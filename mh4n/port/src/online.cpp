@@ -83,13 +83,13 @@ GameAddr PATH_QUEST00{0x00b7e808};     // "loc\\data\\quest00": the Caravan's qu
 
 constexpr u32 ROW_SIZE = 32, ROWS_MAX = 256;
 constexpr u32 GC_MEMBERS = 0x2e08;     // u32: the quest's members (Hunters)
-constexpr u32 GC_AREA_TYPE = 0x2f8a;   // u8: the town's kind (0x002b5ab8); 1, 0xc, 0xe and 0xf load the hall's quests
-constexpr u32 HOLDER_QUEST = 0xad50;   // u32: the quest's number
-constexpr u32 HOLDER_TABLE = 0xe604;   // u16*: the quest numbers the counter's list was made of
-constexpr u32 HOLDER_LIST = 0xe608;    // the quests' files (rQuestData*), HOLDER_COUNT of them
-constexpr u32 HOLDER_COUNT = 0xe610;
+GameOffset GC_AREA_TYPE{0x2f8a, 0x2f8a, 0x2ee6};  // u8: the town's kind (0x002b5ab8); 1, 0xc, 0xe and 0xf load the hall's quests
+GameOffset HOLDER_QUEST{0xad50, 0xad50, 0xad4c};  // u32: the quest's number
+GameOffset HOLDER_TABLE{0xe604, 0xde04, 0xddfc};  // u16*: the quest numbers the counter's list was made of
+GameOffset HOLDER_LIST{0xe608, 0xde08, 0xde00};   // the quests' files (rQuestData*), HOLDER_COUNT of them
+GameOffset HOLDER_COUNT{0xe610, 0xde10, 0xde08};
 constexpr u32 LOBBY_MENU = 0x225;      // u8 in cLbMain: 1 while a menu, a talk or the World Map has the buttons
-constexpr u32 LOBBY_PAGE = 0x172d5;    // u8: the touch screen's page (game-state.md), + 1 the one before, + 2 the menu
+GameOffset LOBBY_PAGE{0x172d5, 0x173e5, 0x172d5};  // u8: the touch screen's page (game-state.md), + 1 the one before, + 2 the menu
 constexpr u32 PAD_L = 0x100, PAD_R = 0x200;  // (sMhPad's held word)
 constexpr u32 RES_BUFFER = 0x64;       // a file's contents: the quest's data at + [contents] (+0x20 u16 its number)
 constexpr u16 GUILD_QUEST = 45000;     // (a number the categories leave out: the combined table's bridge)

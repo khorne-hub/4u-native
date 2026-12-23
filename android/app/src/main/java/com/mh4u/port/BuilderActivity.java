@@ -140,6 +140,8 @@ public class BuilderActivity extends Activity {
                 if ("game".equals(kind) && game == null) game = f;
                 else if ("update".equals(kind) && update == null) update = f;
             }
+        // (MH4G KOR has no update: its code library is made from the game itself, and a .cia found there is not used)
+        if (game != null && dump.runsWithoutUpdate(game)) update = game;
         // (an encrypted or cut-short game or update: said at once, not after a build of hours, fix1208)
         if (game != null) unusable = dump.unusable(game);
         if (unusable == null && update != null && update != game) unusable = dump.unusable(update);
@@ -177,7 +179,8 @@ public class BuilderActivity extends Activity {
     private static boolean hasCode(File dir) {
         List<File> roots = new ArrayList<>();
         roots.add(dir);
-        for (String t : new String[] {"0004000000126300", "0004000E00126300", "0004000e00126300", "0004000000126100", "0004000E00126100"})
+        for (String t : new String[] {"0004000000126300", "0004000E00126300", "0004000e00126300", "0004000000126100", "0004000E00126100",
+                "000400000011D700", "0004000E0011D700", "0004000000153200"})  // (MH4U USA, Europe; MH4G JPN, KOR)
             roots.add(new File(dir, t));
         for (File r : roots)
             for (String f : new String[] {"exefs/code.ips", "exefs/code.bps", "exefs/code.bin", "code.ips", "code.bps", "code.bin"})
@@ -388,7 +391,8 @@ public class BuilderActivity extends Activity {
         SpannableStringBuilder s = new SpannableStringBuilder();
         line(s, es ? "Carpeta: " : "Folder: ", folder == null ? (es ? "ninguna elegida" : "none chosen") : folder.getAbsolutePath(), folder != null);
         line(s, es ? "Juego: " : "Game: ", game == null ? (es ? "no está (.3ds o .cci)" : "missing (.3ds or .cci)") : game.getName(), game != null);
-        line(s, es ? "Actualización: " : "Update: ", update == null ? (es ? "no está (.cia 1.3.0)" : "missing (1.3.0 .cia)") : update.getName(), update != null);
+        line(s, es ? "Actualización: " : "Update: ", update == null ? (es ? "no está (.cia)" : "missing (.cia)")
+                : update == game ? (es ? "no hace falta (este juego no tiene)" : "not needed (this game has none)") : update.getName(), update != null);
         line(s, es ? "Crea: " : "Makes: ", GameFolderActivity.LIBRARY + es(" (+ .id), en la carpeta", " (+ .id), in the folder"), true);
         if (unusable != null) line(s, es ? "No sirve: " : "Can't be used: ", unusable, false);
         summary.setText(s);

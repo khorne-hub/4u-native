@@ -4,12 +4,16 @@
 #include <string>
 
 #include "chat.h"
+#include "../locale_cjk.h"  // (the chat's texts in Korean and Japanese)
 
 namespace chat {
 
 void set_spanish(bool on);  // the menu's language
 bool spanish();
-inline const char *t(const char *en, const char *es) { return spanish() ? es : en; }
+inline const char *t(const char *en, const char *es) {
+    if (const char *own = cjk_of(en)) return own;  // (its Korean or Japanese: locale_cjk.h)
+    return spanish() ? es : en;
+}
 
 std::string explain(const std::string &coded);  // a reason from say(), add_friend()...: a sentence ("" stays "")
 std::string line_text(const Line &l);           // a line's text as shown (the chat's own lines, a share in words)

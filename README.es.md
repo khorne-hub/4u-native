@@ -1,8 +1,9 @@
 # MH4U para Android y PC
 
-Juega tu propia copia de Monster Hunter 4 Ultimate en Android, de forma nativa y con controles táctiles pensados para
-teléfonos, y en una PC con Windows con teclado, ratón o mando ([PC (Windows)](#pc-windows)). No es un emulador: el código del juego se recompila de antemano a código nativo para tu dispositivo, y corre
-sobre un runtime propio que hace el trabajo de la consola, con los gráficos dibujados con Vulkan.
+Juega tu propia copia de Monster Hunter 4 Ultimate, o de Monster Hunter 4G (Japón, Corea), en Android, de forma nativa y
+con controles táctiles pensados para teléfonos, y en una PC con Windows con teclado, ratón o mando ([PC
+(Windows)](#pc-windows)). No es un emulador: el código del juego se recompila de antemano a código nativo para tu
+dispositivo, y corre sobre un runtime propio que hace el trabajo de la consola, con los gráficos dibujados con Vulkan.
 
 **Este proyecto no incluye código del juego, archivos del juego, ROMs ni keys. Necesitas tu propia copia del juego.**
 
@@ -304,8 +305,17 @@ Medido con el contador en pantalla durante el desarrollo, a la resolución propi
 - **Opcional: una PC con Windows, Linux o macOS,** una vez, para crear el código del juego para tu dispositivo: Python
   3.10 o superior y unos 3 GB libres. Sin PC, la app lo crea en el mismo teléfono (Paso 3): entonces necesita alrededor
   de 1 GB más libre mientras trabaja, internet la primera vez, y tiempo.
-- **Tu propia copia del juego, descifrada:** Monster Hunter 4 Ultimate de América como archivo `.3ds` o `.cci`, y su
-  **actualización 1.3.0** como archivo `.cia`.
+- **Tu propia copia del juego, descifrada:** el juego como archivo `.3ds` o `.cci`, y su actualización como archivo `.cia`:
+
+  | Juego | Actualización |
+  |---|---|
+  | Monster Hunter 4 Ultimate, EE. UU. | 1.3.0 |
+  | Monster Hunter 4 Ultimate, Europa | 1.1.0 |
+  | Monster Hunter 4G, Japón | 4.4.0 (Ver.1.2 en el juego) |
+  | Monster Hunter 4G, Corea | ninguna: nunca tuvo, alcanza con el juego |
+
+  Esta guía dice "el juego y su actualización" para todos. Con el juego coreano, deja afuera la actualización; una
+  herramienta que la pida acepta en su lugar el archivo del juego.
 
 Este proyecto no explica cómo volcar un juego de tu consola y no ofrece archivos del juego, keys ni enlaces a ellos.
 
@@ -324,11 +334,11 @@ Se hace una sola vez (y el tercer paso de nuevo cuando una versión nueva de la 
 
 ### Paso 1: Pon tus archivos en una carpeta
 
-Pon el juego y su actualización en una misma carpeta, por ejemplo `C:\MH4U`. Sirve cualquier nombre de archivo. Usa los de
-tu propia copia: los archivos del juego sacados de otros lados suelen venir cifrados, incompletos o de otra región, y
-entonces la herramienta o la app se detienen con un error. Cuando el juego abra, engranaje → **Sistema** → **Tu partida** →
-**Verificar archivos del juego** lee el juego y su actualización enteros (cerca de un minuto) y te dice qué falta, qué está
-cortado, qué cambió o es de otra versión, y qué hacer.
+Pon el juego y su actualización (el MH4G coreano no tiene) en una misma carpeta, por ejemplo `C:\MH4U`. Sirve cualquier
+nombre de archivo. Usa los de tu propia copia: los archivos del juego sacados de otros lados suelen venir cifrados,
+incompletos o de otra región, y entonces la herramienta o la app se detienen con un error. Cuando el juego abra,
+engranaje → **Sistema** → **Tu partida** → **Verificar archivos del juego** lee el juego y su actualización enteros
+(cerca de un minuto) y te dice qué falta, qué está cortado, qué cambió o es de otra versión, y qué hacer.
 
 ### Paso 2 (opcional): Una sola pantalla
 
@@ -410,7 +420,8 @@ y **Jugar** abre el juego.
 3. Descomprímelo entero (clic derecho en el ZIP, **Extraer todo**). Desde dentro del ZIP la herramienta no encuentra sus
    otros archivos, y su ventana se cierra al instante.
 4. Abre la carpeta descomprimida, luego `mh4n`, `tools`, `android`, y haz doble clic en **Build MH4U library for Android.bat**.
-5. Elige el `.cia` de tu actualización. El juego que está al lado se encuentra solo; hace que el código ande más rápido.
+5. Elige el `.cia` de tu actualización (con el MH4G coreano, el archivo del juego). El juego que está al lado se
+   encuentra solo; hace que el código ande más rápido.
 6. Cuando pregunte por mods que cambian el código del juego, responde **Sí** si hiciste el paso 2 y elige la carpeta `mods`.
 
 **Linux y macOS:** instala Python 3.10 o superior, descarga y descomprime el **Source code (zip)** de la versión como
@@ -562,7 +573,7 @@ por ti.
    hecha con **Exportar partida**. Si la carpeta tiene otra cosa (solo los datos extra, una imagen `.sav`, un `.zip`), la
    app dice qué encontró.
 
-La partida tiene que ser del mismo juego que el tuyo: una de la otra región, o del MH4G japonés, se rechaza con un mensaje
+La partida tiene que ser del mismo juego que el tuyo: una de otra región, o de MH4G si tienes MH4U, se rechaza con un mensaje
 que nombra los dos juegos, igual que un archivo de cazador cortado. Las tarjetas de gremio, las misiones de evento y el
 Felyne que están junto a la partida de un emulador también vienen. El juego se reinicia con ella, y un aviso dice qué se
 trajo (**Compartir registro** lo incluye). La partida que tenías queda guardada en `Android/data/com.mh4u.native/files/save_backups`,
@@ -591,7 +602,8 @@ tú, bajo tu responsabilidad.
 
 - Solo se copian los archivos de misiones: tus cazadores, tarjetas de gremio y Felyne quedan como están. Los archivos de
   misiones que se reemplazan quedan en `Android/data/com.mh4u.native/files/save_backups`.
-- Tienen que ser de la misma región que tu juego (EE. UU.: `00001263`, Europa: `00001261`). Si no lo son, la app te lo dice.
+- Tienen que ser de la misma región que tu juego (MH4U de EE. UU.: `00001263`, de Europa:
+  `00001261`, MH4G de Japón: `000011D7`, de Corea: `00001532`). Si no lo son, la app te lo dice.
 - Tu juego necesita antes sus datos extra: empieza una partida y guarda una vez antes de importarlas.
 
 **El DLC en sí** (los packs de la tienda de DLC del propio juego) es un título aparte de las misiones de evento. Desde la
@@ -668,12 +680,13 @@ ese mod en la carpeta `mods`). La fila **Librería de código** dice si tu libre
 activos. Si el juego se detiene al arrancar después de cambiar los mods, su pantalla de error ofrece **Mods del último
 inicio**.
 
-**Trucos:** engranaje, **Mods y trucos**, **Trucos**, **Agregar trucos**, y elige un `.txt` de códigos para MH4U de América 1.3.0 en el
-formato de Azahar y Citra (cada truco es su `[Nombre]` y sus líneas de código). Entran desactivados: activa los que quieras
-y guarda. Funcionan al momento. Guarda tu partida antes de probar uno, y úsalos en línea solo si todos en la sala están de
-acuerdo. Un truco que escribe en el código del juego no hace nada por sí solo en este port, cuyo código está traducido de
-antemano: selecciónalo y elige **Hacer un mod de código**, activa ese mod en **Mods** y vuelve a crear tu librería de código con
-él activado (paso 3).
+**Trucos:** engranaje, **Mods y trucos**, **Trucos**, **Agregar trucos**, y elige un `.txt` de códigos para tu juego y
+su versión (por ejemplo, MH4U de EE. UU. 1.3.0: los de otro juego escriben donde no deben) en el formato de Azahar y
+Citra (cada truco es su `[Nombre]` y sus líneas de código). Entran desactivados: activa los que quieras y guarda.
+Funcionan al momento. Guarda tu partida antes de probar uno, y úsalos en línea solo si todos en la sala están de
+acuerdo. Un truco que escribe en el código del juego no hace nada por sí solo en este port, cuyo código está traducido
+de antemano: selecciónalo y elige **Hacer un mod de código**, activa ese mod en **Mods** y vuelve a crear tu librería de
+código con él activado (paso 3).
 
 **Comer y beber más rápido** es una comodidad desde la 1.0.2.6 ([Comodidades](#comodidades)). Los dos trucos que las
 versiones anteriores ponían para eso al final de la lista se sacan de tus trucos, y si uno estaba activado, la comodidad
@@ -762,8 +775,8 @@ jugadores, así que nadie escribe una dirección ni abre un puerto en el router.
 4. Después, como en una sala: en el juego, **Local Play** (juego local) en el **Gathering Hall**. Un cazador crea una sala
    del gremio y los demás la buscan ahí. El chat **Sala** del chat es el del hub.
 
-Solo juegan juntas copias de la misma región: EE. UU. con EE. UU., Europa con Europa (Monster Hunter 4G no tiene hubs).
-Conviene que todos tengan la misma versión de esta app.
+Solo juegan juntas copias de la misma región: EE. UU. con EE. UU., Europa con Europa (Monster Hunter 4G no tiene hubs;
+sus salas también son para copias de la misma región). Conviene que todos tengan la misma versión de esta app.
 
 **Servidor de hubs** elige el servidor. El predeterminado, `meoli.viewdns.net`, es un servidor de la comunidad que mantiene
 Klark231, un jugador (no este proyecto); mantiene aparte los hubs de cada juego y región. (El servidor de la comunidad del
@@ -953,7 +966,7 @@ Usa el nombre del APK que descargaste. Es opcional: el juego anda igual sin esto
 | La ventana de **Build MH4U library for Android.bat** se abre y se cierra al instante | Descomprime entero el **Source code (zip)** primero (clic derecho, **Extraer todo**) y abre el `.bat` desde la carpeta descomprimida, no desde dentro del ZIP. Si se sigue cerrando: abre esa carpeta `android`, haz clic en la barra de direcciones, escribe `cmd`, presiona Enter, escribe `"Build MH4U library for Android.bat"` y presiona Enter. La ventana queda abierta y muestra qué salió mal |
 | `python` no se reconoce | Instala Python de nuevo, marca **Add python.exe to PATH** y vuelve a abrir el script |
 | "... está cifrado" o "is encrypted" | El juego y la actualización tienen que ser copias descifradas de tu propio juego |
-| "this code.bin isn't a version the project knows" | Usa la actualización 1.3.0 del juego de América |
+| "this code.bin isn't a version the project knows" | Usa la actualización [que tu juego necesita](#qué-necesitas): 1.3.0 para MH4U de EE. UU., 1.1.0 para Europa, 4.4.0 para MH4G de Japón |
 | La app dice que falta el juego o la actualización | Pon los dos en la carpeta que elegiste, uno junto al otro |
 | La app dice que falta la librería, o que es de otra versión | La librería se creó con la herramienta de otra versión. Haz el paso 3 de nuevo con el **Source code (zip)** de la misma versión que tu APK, y copia los dos archivos (`.so` e `.id`) a la carpeta |
 | El juego se detiene al arrancar, y el registro dice que la librería "was built against a different recomp.h" | Lo mismo que arriba: la librería viene de otra herramienta o de otra versión. Créala de nuevo con la herramienta de esta versión (paso 3) y copia los dos archivos |
@@ -1053,8 +1066,8 @@ procesador, tu tarjeta gráfica y los cuadros por segundo ayuda.
 - **Espacio libre:** unos 4,3 GB para tu carpeta del juego, unos 2 GB más mientras se crea el código del juego (quedan
   unos 300 MB, las herramientas, que después se pueden borrar), y unos 200 MB para el programa y sus cachés.
 - **Conexión a internet** la primera vez que se crea el código del juego: sus herramientas pesan unos 90 MB.
-- **Tu propia copia del juego, descifrada:** la misma que para la app, Monster Hunter 4 Ultimate de EE. UU. como archivo
-  `.3ds` o `.cci` y su **actualización 1.3.0** como archivo `.cia`.
+- **Tu propia copia del juego, descifrada:** la misma que para la app, el juego como archivo `.3ds` o `.cci` y su
+  actualización como archivo `.cia`: mira la tabla de [Qué necesitas](#qué-necesitas).
 
 ### Instalación en PC
 

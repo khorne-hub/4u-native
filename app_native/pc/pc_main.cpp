@@ -838,12 +838,15 @@ std::string PrepareGameFiles(const PcGameFolder& f) {
         std::error_code ec;
         return fs::equivalent(P(a), P(b), ec) || a == b;
     };
+    // (a game without an update, MH4G KOR: source.txt names only the game, and the update must not be named there)
+    const bool same_update = f.update.empty() ? source.count("update") == 0
+                                              : source.count("update") && same(source.at("update"), f.update);
     if (Exists(g_paths.game_files + "/code.bin") && Exists(g_paths.game_files + "/exheader.bin") && source.count("base") &&
-        source.count("update") && same(source.at("base"), f.base) && same(source.at("update"), f.update))
+        same(source.at("base"), f.base) && same_update)
         return "";
     MakeDirs(g_paths.game_files);
     std::string error;
-    Logf("preparing the game's files from %s and %s", f.base.c_str(), f.update.c_str());
+    Logf("preparing the game's files from %s and %s", f.base.c_str(), f.update.empty() ? "no update" : f.update.c_str());
     if (!mh4n::fs::dump::PrepareGameFolder(f.base, f.update, g_paths.game_files, &error)) return error;
     return "";
 }
@@ -1192,7 +1195,8 @@ int main(int argc, char* argv[]) {
     bool code_mod = false, touch_start_set = false;
     {
         const auto mods = mh4n::mods::Enabled(mh4n::mods::Folder(user), content_title_of(game));
-        code_mod = std::any_of(mods.begin(), mods.end(), [](const mh4n::mods::Mod& m) { return m.code; });
+        // (a code mod with keeps_screens.txt changes no menu: not a single-screen mod, mod_list.h)
+        code_mod = std::any_of(mods.begin(), mods.end(), [](const mh4n::mods::Mod& m) { return m.code && !m.keeps_screens; });
         const std::string start = Env("MH4U_TOUCH_START");
         if (start == "hidden" || start == "shown") {
             ui_set_bottom_default(start == "shown");
@@ -1220,11 +1224,11 @@ int main(int argc, char* argv[]) {
         const std::string env_one = Env("MH4U_SINGLE_SCREEN");
         const std::string run_one = env_one.empty() ? one : env_one;
         const bool run_on = run_one == "1" || run_one == "on" || run_one == "true" || run_one == "yes";
-        ui_set_one_screen(code_mod || (run_on && content_title() == kContentTitle));
+        ui_set_one_screen(code_mod || (run_on && content_one_screen(content_title())));
         if (code_mod) {
             SetEnv("MH4U_SINGLE_SCREEN", "off");
             if (on) Logf("one screen: off for this start (a code mod is on)");
-        } else if (on && !touch_start_set && content_title() == kContentTitle) {
+        } else if (on && !touch_start_set && content_one_screen(content_title())) {
             ui_set_bottom_default(false);
         }
     }

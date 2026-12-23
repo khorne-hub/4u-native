@@ -1,0 +1,91 @@
+# Addresses tools/version_map.py leaves out of config/shifts/kor_4g.txt, found by hand: <USA v1.3.0> <MH4G KOR>  # how
+# (tools/version_map.py build --manual adds each as a 4-byte interval). Function pairs from ghidriff 1.1.0 (USA v1.3.0
+# vs KOR ELFs); "n/m" is how many of the function's first instructions agree with branch and PC-relative load offsets
+# masked. Addresses only. Found 2026-12-16.
+#
+# code: hook points and the port's functions (config/hooks.txt, config/port_addresses.txt)
+0x002951fc 0x00289484  # PanelManager::processTouch, PANEL_PROCESS_TOUCH: ghidriff StructuralGraphExactHash, 16/16
+0x002957a4 0x00289a28  # PANEL_TOUCH_ALLOWED_RETURN: +0x5a8 in processTouch, +0x5a4 in KOR's; 17/17 around it
+0x002ff4cc 0x003011ec  # FN_HEAP_FREE: ghidriff BSIM, 16/16
+0x0065c18c 0x0064c0f4  # aQuest::playing: no ghidriff pair; both neighbours shift -0x10098; 238/244 of the function
+0x00666d8c 0x006574f4  # TM_SET_TEXT: ghidriff ExactInstructions, 16/16
+0x0069b21c 0x0068a958  # FN_QUEST_LIST_LOAD: ghidriff ExactInstructions, 14/16
+0x006b3fe0 0x006a3adc  # FN_HOLDER_ASK: ghidriff ExactInstructions; its jump table moves by the same -0x10504. Its first instruction's add immediate differs: a struct offset changed
+0x006bc838 0x006ac45c  # QUEST_LIST_RELEASE: ghidriff StructuralGraphExactHash, 13/16
+0x00abfbe8 0x00aaec88  # FN_REWARD_SPECIAL: ghidriff ExactInstructions, 15/16
+0x00b0d734 0x00af6ca8  # FN_ROLL: ghidriff ExactInstructions, 16/16
+0x00b7c010 0x00b669c4  # QuestFlow::startQuest, QUEST_START: ghidriff ExactInstructions, 15/16
+0x00b7e808 0x00b691c4  # PATH_QUEST00: USA's string is "loc\data\quest00", KOR's "data\quest00" (KOR's RomFS has loc\ too, but quest00.arc is in kor\data)
+0x00b92e24 0x00b7d798  # QuestHud::updatePanels: ghidriff ExactInstructions, 16/16
+0x00c1ea00 0x00c07b0c  # FN_BOX_ADD: ghidriff ExactInstructions, 15/16
+0x00c2347c 0x00c0c470  # FN_COUNT_GATHER: only near-exact copy (5/6) in KOR's .text; next function shifts -0x1700c
+0x00c260f0 0x00c0ef00  # FN_COUNT_RARE: only near-exact copy (5/6) in KOR's .text; next function shifts -0x171f0
+#
+# data: the port's data addresses (config/port_addresses.txt). "xref n/m": n of the m USA literal pool words that
+# refer to it give this address through the map; "words a/b": a of b words agree, equal or a pointer the map
+# translates; "records": the table's records equal, index by index.
+0x00df5410 0x00dd9928  # PANEL_ID_TABLES: words 12/12 (the xref majority, 0x00dd95bc, is 0/12: bases moved)
+0x00e5d474 0x00e22180  # filter:fade vtable: xref 33/33, words 8/8
+0x00e5d56c 0x00e22278  # filter:haze vtable: xref 14/14, words 8/8
+0x00e5d8dc 0x00e225e8  # effect:uMhStageEft vtable: xref 5/5, words 8/8
+0x00e5e7f4 0x00e23520  # filter:bloom vtable: words 12/12 (the xref majority, 0x00e234f0, is 2/12)
+0x00e5e844 0x00e23570  # filter:bokeh vtable: words 12/12 (the xref majority, 0x00e23540, is 0/12)
+0x00e5e970 0x00e2369c  # filter:colour vtable: xref 8/9, words 8/8
+0x00e5edbc 0x00e23ae8  # VT_MH_SCHEDULER: xref 6/6, words 8/8
+0x00e61cbc 0x00e269d8  # filter:cross-fade vtable: xref 17/17, words 8/8
+0x00e61e08 0x00e26b24  # filter:multi_blur vtable: xref 16/16, words 8/8
+0x00e62f28 0x00e27c34  # filter:colour_correction vtable: xref 17/17, words 8/8
+0x00e6313c 0x00e27e48  # filter:radial_blur_MH vtable: xref 7/7, words 8/8
+0x00e63ac4 0x00e287c0  # filter:image_plane_range vtable: xref 11/11, words 8/8
+0x00e6c100 0x00e30d24  # VT_AGAMESYS: words 11/12, 1 unknown (the xref majority, 0x00e30d34, is 0/12)
+0x00e6c138 0x00e30d5c  # VT_ANEWGAME: words 8/12, 4 unknown, none against
+0x00e6c170 0x00e30d94  # VT_AVILLAGE: words 9/12, 3 unknown, none against
+0x00e6edbc 0x00e339e0  # WEAPON_VTABLE_0: xref 8/8, words 8/8
+0x00e6ef2c 0x00e33b50  # WEAPON_VTABLE_1: xref 5/5, words 8/8
+0x00e6f09c 0x00e33cc0  # WEAPON_VTABLE_2: xref 4/4, words 8/8
+0x00e6f20c 0x00e33e30  # WEAPON_VTABLE_3: xref 4/4, words 8/8
+0x00e6f37c 0x00e33fa0  # WEAPON_VTABLE_4: xref 4/4, words 8/8
+0x00e6f4ec 0x00e34110  # WEAPON_VTABLE_5: xref 4/4, words 8/8
+0x00e6f65c 0x00e34280  # WEAPON_VTABLE_6: xref 4/4, words 8/8
+0x00e6f7cc 0x00e343f0  # WEAPON_VTABLE_7: xref 4/4, words 8/8
+0x00e6f93c 0x00e34560  # WEAPON_VTABLE_8: xref 4/4, words 8/8
+0x00e6faac 0x00e346d0  # WEAPON_VTABLE_9: xref 4/4, words 8/8
+0x00e6fc1c 0x00e34840  # WEAPON_VTABLE_10: xref 4/4, words 8/8
+0x00e6fd8c 0x00e349b0  # WEAPON_VTABLE_11: xref 5/5, words 8/8
+0x00e6fefc 0x00e34b20  # WEAPON_VTABLE_12: xref 5/5, words 8/8
+0x00ef32b4 0x00eb8670  # REWARDS_SCREEN: 4/4 decoded ldr =base / ldr [rX,#off] pairs agree; xref 17/21
+0x00efce2c 0x00ec1d8c  # CARAVAN_QUEST_TABLE: xref 6/6, words 8/8
+0x00efcfca 0x00ec1f2a  # CARAVAN_QUEST_TABLE_END: xref 2/2, words 8/8
+0x00efcfcc 0x00ec1f2c  # HALL_QUEST_TABLE: xref 2/2, words 8/8
+0x00f51dfc 0x00f16c50  # WEAPON_RECIPES: xref 1/1, words 8/8; only 340/565 records at the same index: KOR's count or order differs
+0x00f569ac 0x00f1b7d0  # IG_UP: xref 1/1, records 40/40 (12 bytes)
+0x00f581e4 0x00f1d008  # WEAPON_SHARPNESS: xref 1/1, records 119/119 (14 bytes)
+0x00f61fea 0x00f27080  # GS_UP: records 228/228
+0x00f6354a 0x00f285e0  # SNS_UP: records 235/235
+0x00f64b52 0x00f29be8  # HAMMER_UP: records 231/231
+0x00f660fa 0x00f2b190  # LANCE_UP: records 200/200
+0x00f673ba 0x00f2c450  # GL_UP: records 206/206
+0x00f6870a 0x00f2d7a0  # LS_UP: records 207/207
+0x00f69a72 0x00f2eb08  # SA_UP: records 182/182
+0x00f6ab82 0x00f2fc18  # DB_UP: records 214/214
+0x00f6bf92 0x00f31028  # HH_UP: records 171/171 (KOR's table is one record shorter: CB_UP follows 0x18 earlier)
+0x00f6cf9a 0x00f32018  # CB_UP: records 101/101
+0x00f6d912 0x00f32990  # HBG_UP: records 142/142
+0x00f6e662 0x00f336e0  # LBG_UP: records 172/172
+0x00f6f682 0x00f34700  # BOW_UP: records 189/189
+0x00f70850 0x00f358cc  # GS_STATS: records 245/246
+0x00f71f60 0x00f36fdc  # SNS_STATS: records 247/247
+0x00f73688 0x00f38704  # HAMMER_STATS: records 247/247
+0x00f74db0 0x00f39e2c  # LANCE_STATS: records 216/216
+0x00f761f0 0x00f3b26c  # LS_STATS: records 227/227
+0x00f77738 0x00f3c7b4  # SA_STATS: records 198/198
+0x00f789c8 0x00f3da44  # GL_STATS: records 221/221
+0x00f79e80 0x00f3eefc  # DB_STATS: records 229/229
+0x00f7b3f8 0x00f40474  # HH_STATS: records 185/185
+0x00f7c550 0x00f415cc  # IG_STATS: records 160/160
+0x00f7d450 0x00f424cc  # CB_STATS: records 125/125
+0x00f7e00c 0x00f43088  # HBG_STATS: records 157/157 (40 bytes)
+0x00f7f894 0x00f44910  # LBG_STATS: records 185/185 (40 bytes)
+0x00f8157c 0x00f465f8  # BOW_STATS: records 204/204 (40 bytes)
+0x0110d004 0x010b5e44  # VBLANK_TOP (.bss, no bytes to compare; LIKELY, unverified): its struct's base 0x0110ceb0 (37 refs) is 0x010b5cf0, +0x154 assumed unchanged. Only a diagnostic log reads it
+0x0110d008 0x010b5e48  # VBLANK_BOTTOM: as VBLANK_TOP, +0x158

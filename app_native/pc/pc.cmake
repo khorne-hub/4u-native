@@ -30,6 +30,8 @@ set(MH4U_SHARED_SRC controls.cpp padmap.cpp ui.cpp touch.cpp town.cpp third_part
 # (1.0.2: the Upscale filter's FSR 1, the Smithy's weapon tree, a control profile's .zip written for Export)
 list(APPEND MH4U_SHARED_SRC fsr1.cpp vignette.cpp weapon_tree_ui.cpp weapon_tree_panel.cpp item_wheel_ui.cpp item_wheel_panel.cpp zipw.c
      profile_port.cpp)  # (1.2: another port's control profile)
+# (the interface's words in Korean and Japanese, locale_cjk.h; its tables locale_*_table.inc are made by l10n/build_tables.py)
+list(APPEND MH4U_SHARED_SRC locale_cjk.cpp)
 set(MH4U_PC_SRC pc/pc_main.cpp pc/pc_launcher.cpp pc/pc_screens.cpp pc/pc_platform.cpp pc/pc_gl.cpp pc/pc_display.cpp
     pc/pc_hdr.cpp pc/pc_stats.c pc/pc_perf.cpp pc/pc_vsync.cpp pc/pc_input.cpp pc/MH4U.rc frame_gen.cpp)
 # (multiplayer on the PC: rooms on this network with Windows' sockets, Discord Rich Presence)

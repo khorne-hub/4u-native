@@ -81,6 +81,7 @@
 #include "chat/chat.h"          // (1.0.2: the chat's button in the editor, while it is on: chat_bubble_on)
 #include "game_options.h"
 #include "settings_locale.h"
+#include "locale_cjk.h"
 #include "settings_panel.h"
 #include "controls.h"
 #include "town.h"
@@ -168,7 +169,10 @@ bool g_screen_touched = false;
 // (the PC) The editor opened without the touch controls on the screen (a keyboard and a mouse, a controller): the HUD's
 // parts alone, the mouse drags them and its wheel sizes them, and the panel only has what they use
 bool g_edit_hud = false;
-const char *pc_say(const char *en, const char *es) { return settings_spanish() ? es : en; }
+const char *pc_say(const char *en, const char *es) {
+    if (const char *own = cjk_of(en)) return own;  // (its Korean or Japanese: locale_cjk.h)
+    return settings_spanish() ? es : en;
+}
 #endif
 
 // The lock-on ([Controls] LockOn in mh4u-app.ini, the settings panel's row; on unless turned off): the Lock-on button
@@ -270,7 +274,10 @@ std::string combo_text(uint64_t m) {
 }
 
 // The interface's language: the words the editor shows, in Spanish where the settings say (settings_locale.h)
-const char *T(const char *english) { return settings_text(settings_spanish() ? 1 : 0, english); }
+const char *T(const char *english) {
+    if (const char *own = cjk_of(english)) return own;  // (its Korean or Japanese: locale_cjk.h)
+    return settings_text(settings_spanish() ? 1 : 0, english);
+}
 
 // what android_main.cpp knows of the game (ui_set_game_state)
 UiGameState g_game;
@@ -2604,8 +2611,8 @@ void edit_end(State &s, bool keep) {
         save_layout(s.layout), s.saved = s.layout;
         if (!profile_write(s.layout.profile, s.layout, s.hud_at)) {
             const char *msg = "The layout is in use, but profile %d couldn't be saved in its folder. Is the save folder there?";
-            char en[200], es[200];
-            snprintf(en, sizeof en, settings_text(0, msg), s.layout.profile);
+            char en[400], es[200];  // (en: the Korean or Japanese one too, cjk_en; it takes more bytes)
+            snprintf(en, sizeof en, cjk_en(msg), s.layout.profile);
             snprintf(es, sizeof es, settings_text(1, msg), s.layout.profile);
             settings_panel_notice(en, es);
         }
@@ -3312,8 +3319,8 @@ void pad_hidden_tap(State &s, uint64_t now) {
     s.pad_said = true;
     std::string name = controls_real_pad_name();
     const char *msg = "%s counts as a controller, so the touch controls are hidden. To show them anyway: gear, Controls, Show the touch controls, Always.";
-    char en[400], es[400];
-    snprintf(en, sizeof en, settings_text(0, msg), name.empty() ? settings_text(0, "A device") : name.c_str());
+    char en[800], es[400];  // (en: the Korean or Japanese one too, cjk_en; it takes more bytes)
+    snprintf(en, sizeof en, cjk_en(msg), name.empty() ? cjk_en("A device") : name.c_str());
     snprintf(es, sizeof es, settings_text(1, msg), name.empty() ? settings_text(1, "A device") : name.c_str());
     settings_panel_notice(en, es);
     fprintf(stderr, "[touch] taps on the game with the controls hidden by a controller (%s): the notice said why\n",
@@ -5149,7 +5156,7 @@ void draw_pictures(ImDrawList *dl, ImFont *font, ImFont *title, const State &s, 
         float fs = .018f * h, tw = font->CalcTextSizeA(fs, FLT_MAX, 0, s.img_names[k].n).x, room = (r.x1 - r.x0) * .92f;
         text_center(dl, font, tw > room ? fs * room / tw : fs, ImVec2((r.x0 + r.x1) * .5f, r.y1 - .02f * h), on ? GLOW : INK, s.img_names[k].n);
     }
-    char line[200];
+    char line[480];  // (a Korean or Japanese text takes more bytes)
     int pages = std::max(1, (s.img_n + IMG_PAGE - 1) / IMG_PAGE);
     if (!s.img_n) snprintf(line, sizeof line, "%s", T("No pictures yet: Add pictures copies yours in (PNG or JPG). They are your own responsibility."));
     else if (c < 0) snprintf(line, sizeof line, T("Page %d of %d. The pictures you add are your own responsibility."), s.img_page + 1, pages);
@@ -5672,7 +5679,7 @@ uint64_t menu_ab_buttons(const State &s) {
 void menu_ab_draw(ImDrawList *dl, ImFont *font, const State &s, float w, float h, float a) {
     if (!menu_ab_shown(s)) return;
     const bool es = settings_spanish();
-    const char *names[2] = {es ? "Volver" : "Back", es ? "Confirmar" : "Confirm"};
+    const char *names[2] = {es ? "Volver" : cjk_en("Back"), es ? "Confirmar" : cjk_en("Confirm")};
     const char *letters[2] = {"B", "A"};
     for (int k = 0; k < 2; k++) {
         const Rect r = menu_ab_rect(k, w, h);

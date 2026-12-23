@@ -14,8 +14,10 @@ import java.nio.charset.StandardCharsets;
  */
 final class Dump {
     static final long USA = 0x00126300L, EUR = 0x00126100L;
-    // Monster Hunter 4G (Japan, mh4n config/versions.json's jpn_mh4g): recognized, to say why it can't be used yet (its
-    // code has no address map: the tools can't make its library)
+    // Monster Hunter 4G KOR (mh4n config/versions.json's kor_4g): it never had an update, so its base game's code is the
+    // one the code library is made from (the runtime's dump_source.h: RunsWithoutUpdate)
+    static final long KOR = 0x00153200L;
+    // Monster Hunter 4G (Japan, mh4n config/versions.json's jpn_mh4g), run with its update 4.4.0 as MH4U with its own
     static final long MH4G = 0x0011D700L;
 
     static final class Ncch {
@@ -184,7 +186,7 @@ final class Dump {
             Ncch n = find(f);
             long id = n.programId;
             long unique = id & 0xFFFFFFFFL;
-            boolean ours = unique == USA || unique == EUR || unique == MH4G;
+            boolean ours = unique == USA || unique == EUR || unique == MH4G || unique == KOR;
             if ((id >>> 32) == 0x00040000L && ours) return "game";
             if ((id >>> 32) == 0x0004000EL && ours) return "update";
         } catch (Exception ignored) {
@@ -192,26 +194,73 @@ final class Dump {
         return null;
     }
 
-    /** Writes the game folder from the game and its update; a Problem says what to fix. */
+    /** A game that runs without an update (MH4G KOR): its folder needs no .cia. */
+    boolean runsWithoutUpdate(File game) {
+        try (RandomAccessFile f = new RandomAccessFile(game, "r")) {
+            long id = find(f).programId;
+            return (id >>> 32) == 0x00040000L && (id & 0xFFFFFFFFL) == KOR;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The same for a game that runs without an update (MH4G KOR): the code, exheader and icon are the game's own. */
+    private void prepareAlone(File base, File folder) throws Problem {
+        try (RandomAccessFile g = new RandomAccessFile(base, "r")) {
+            Ncch game = find(g);
+            if (!game.noCrypto)
+                throw new Problem(t("El juego está cifrado: tiene que ser una copia descifrada, la tuya.",
+                                    "The game is encrypted: it has to be a decrypted copy of your own."));
+            long gid = game.programId;
+            if ((gid >>> 32) != 0x00040000L || (gid & 0xFFFFFFFFL) != KOR)
+                throw new Problem(t("Falta la actualización del juego (.cia, descifrada), al lado del juego: 1.3.0 para MH4U de EE. UU., 1.1.0 para Europa, 4.4.0 para MH4G de Japón; MH4G de Corea no tiene.",
+                                    "The game's update (.cia, decrypted) is missing, beside the game: 1.3.0 for MH4U USA, 1.1.0 for Europe, 4.4.0 for MH4G JPN; MH4G KOR has none."));
+            if (game.exheaderSize == 0) throw new Problem(t("El juego no tiene exheader.", "The game has no exheader."));
+            byte[] exheader = read(g, game.base + 0x200, 0x800);
+            byte[] code = exefsFile(g, game, ".code");
+            if (code == null) throw new Problem(t("El juego no tiene código.", "The game has no code."));
+            if ((exheader[0x0D] & 1) != 0) {
+                try {
+                    code = blz(code);
+                } catch (IOException e) {
+                    throw new Problem(t("El código del juego está dañado.", "The game's code is damaged."));
+                }
+            }
+            byte[] icon = exefsFile(g, game, "icon");
+            folder.mkdirs();
+            write(new File(folder, "exheader.bin"), exheader);
+            write(new File(folder, "code.bin"), code);
+            if (icon != null) write(new File(folder, "icon.bin"), icon);
+            else new File(folder, "icon.bin").delete();
+            new File(folder, "romfs.bin").delete();
+            new File(folder, "update_romfs.bin").delete();
+            write(new File(folder, "source.txt"), ("base=" + base.getAbsolutePath() + "\n").getBytes(StandardCharsets.UTF_8));
+            write(new File(folder, "info.txt"), String.format("base game     : program %016X\nupdate        : none (the game's own code)\n"
+                    + "input base  : %s, %d bytes\n", gid, base.getAbsolutePath(), base.length()).getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new Problem(t("No se pudieron leer los archivos del juego: ", "The game's files could not be read: ") + e.getMessage());
+        }
+    }
+
+    /** Writes the game folder from the game and its update (null for a game that runs without one); a Problem says what to fix. */
     void prepare(File base, File update, File folder) throws Problem {
+        if (update == null) {
+            prepareAlone(base, folder);
+            return;
+        }
         try (RandomAccessFile g = new RandomAccessFile(base, "r"); RandomAccessFile u = new RandomAccessFile(update, "r")) {
             Ncch game = find(g), patch = find(u);
             if (!game.noCrypto || !patch.noCrypto)
                 throw new Problem(t("El juego o su actualización están cifrados: tienen que ser copias descifradas, las tuyas.",
                                     "The game or its update is encrypted: they have to be decrypted copies of your own."));
             long gid = game.programId, uid = patch.programId;
-            if ((gid & 0xFFFFFFFFL) == MH4G || (uid & 0xFFFFFFFFL) == MH4G)
-                throw new Problem(t("Esto es Monster Hunter 4G (Japón). El port todavía no lo corre: su código es distinto del de "
-                                    + "MH4U y las herramientas aún no tienen sus direcciones, así que no pueden hacer su librería. "
-                                    + "Usa MH4U (América o Europa) con su actualización.",
-                                    "This is Monster Hunter 4G (Japan). The port doesn't run it yet: its code differs from MH4U's "
-                                    + "and the tools don't have its addresses yet, so they can't make its library. Use MH4U "
-                                    + "(America or Europe) with its update."));
-            if ((gid >>> 32) != 0x00040000L || ((gid & 0xFFFFFFFFL) != USA && (gid & 0xFFFFFFFFL) != EUR))
-                throw new Problem(t("El juego no es Monster Hunter 4 Ultimate.", "The game is not Monster Hunter 4 Ultimate."));
+            if ((gid >>> 32) != 0x00040000L
+                    || ((gid & 0xFFFFFFFFL) != USA && (gid & 0xFFFFFFFFL) != EUR && (gid & 0xFFFFFFFFL) != MH4G))
+                throw new Problem(t("El juego no es Monster Hunter 4 Ultimate ni Monster Hunter 4G.",
+                                    "The game is not Monster Hunter 4 Ultimate or Monster Hunter 4G."));
             if ((uid >>> 32) != 0x0004000EL)
-                throw new Problem(t("El segundo archivo no es una actualización: tiene que ser el .cia de la actualización 1.3.0.",
-                                    "The second file is not an update: it has to be the 1.3.0 update's .cia."));
+                throw new Problem(t("El segundo archivo no es una actualización: tiene que ser el .cia de la actualización del juego.",
+                                    "The second file is not an update: it has to be the .cia of the game's update."));
             if ((uid & 0xFFFFFFFFL) != (gid & 0xFFFFFFFFL))
                 throw new Problem(t("La actualización no es de este juego: tienen que ser de la misma región.",
                                     "The update is not this game's: they have to be of the same region."));

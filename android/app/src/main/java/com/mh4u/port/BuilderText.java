@@ -96,8 +96,8 @@ final class BuilderText {
                 if (text != null && (text.contains("truncated") || text.contains("cut short") || text.contains("leaves the file")))
                     return es ? "Tu copia del juego está cortada: el archivo no se copió entero. Vuelve a copiarlo a la carpeta y crea el código otra vez."
                               : "Your copy of the game is cut short: the file wasn't copied whole. Copy it to the folder again and build the code again.";
-                return es ? "Tus archivos del juego no son los que hacen falta: el juego y la actualización 1.3.0 de América (o 1.1.0 de Europa), descifrados, de tu propia copia. Si usas un mod de código, tiene que ser para esa versión."
-                          : "Your game files aren't the ones needed: the game and its USA 1.3.0 update (or the European 1.1.0), decrypted, from your own copy. A code mod has to be for that version.";
+                return es ? "Tus archivos del juego no son los que hacen falta: el juego y su actualización (1.3.0 para MH4U de EE. UU., 1.1.0 para Europa, 4.4.0 para MH4G de Japón; MH4G de Corea no tiene), descifrados, de tu propia copia. Si usas un mod de código, tiene que ser para esa versión."
+                          : "Your game files aren't the ones needed: the game and its update (1.3.0 for MH4U USA, 1.1.0 for Europe, 4.4.0 for MH4G JPN; MH4G KOR has none), decrypted, from your own copy. A code mod has to be for that version.";
             case "memory":
                 return es ? "El teléfono se quedó sin memoria. Cierra las demás apps y vuelve a intentarlo: sigue desde donde quedó."
                           : "The phone ran out of memory. Close the other apps and try again: it goes on from where it stopped.";

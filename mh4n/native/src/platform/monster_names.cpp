@@ -64,9 +64,16 @@ std::map<int, bool> g_started;
 }  // namespace
 
 const char* Folder(int language) {
-    static const char* const kFolders[] = {nullptr, "eng", "fre", "spa", "ger", "ita"};  // (0 jpn: none in this game)
-    return language >= 1 && language < 6 ? kFolders[language] : nullptr;
+    // (0 jpn: MH4G JPN's, MH4U has none; 6 kor: MH4G KOR's, whose sGameControl +0x11 is 6)
+    static const char* const kFolders[] = {"jpn", "eng", "fre", "spa", "ger", "ita", "kor"};
+    return language >= 0 && language < 7 ? kFolders[language] : nullptr;
 }
+
+std::string ArcPath(int language) {
+    return (language == 0 ? std::string() : std::string(Folder(language)) + "/") + "data/core_common.arc";
+}
+
+std::string Root(int language) { return language == 0 ? std::string() : std::string(Folder(language)) + "\\"; }
 
 bool LmdTexts(const std::vector<unsigned char>& d, std::vector<std::string>* out) {
     // lmd\0, version 0x0001010b: the count at +8, a table of (place, length in UTF-16 units, the same) at +0x1c's place
@@ -105,8 +112,8 @@ bool LmdTexts(const std::vector<unsigned char>& d, std::vector<std::string>* out
 bool Read(int language, std::vector<std::string>* names, std::string* why) {
     const char* lang = Folder(language);
     if (!lang) return *why = "no texts in that language", false;
-    const std::string arc_path = std::string(lang) + "/data/core_common.arc";
-    const std::string file = std::string(lang) + "\\msg\\emName_" + lang;
+    const std::string arc_path = ArcPath(language);
+    const std::string file = Root(language) + "msg\\emName_" + lang;
     fs::GameRomFsFile arc;
     if (!fs::OpenGameRomFsFile(arc_path, &arc, why)) return false;
     std::vector<unsigned char> lmd;
@@ -132,11 +139,11 @@ void Prepare(int language) {
 #ifndef __ANDROID__  // (the PC app's Discord Rich Presence names the map: the phone's needs none)
         std::vector<std::string> maps;
         if (ok) {  // (the maps' names, from the same archive: none is no reason to drop the monsters')
-            const std::string lang = Folder(language), file = lang + "\\msg\\common\\mapName_" + lang;
+            const std::string file = Root(language) + "msg\\common\\mapName_" + Folder(language);
             fs::GameRomFsFile arc;
             std::string ignored;
             std::vector<unsigned char> lmd;
-            if (!fs::OpenGameRomFsFile(lang + "/data/core_common.arc", &arc, &ignored) || !ArcFile(arc, file, &lmd) ||
+            if (!fs::OpenGameRomFsFile(ArcPath(language), &arc, &ignored) || !ArcFile(arc, file, &lmd) ||
                 !LmdTexts(lmd, &maps))
                 maps.clear();
         }
@@ -151,6 +158,8 @@ void Prepare(int language) {
             MH4N_LOG(Info, kLog, "monster names: {} in {}, from {} ({:.1f} ms): 1 {} ... {} {}", names.size(),
                      Folder(language), why, ms, names.size() > 1 ? names[1] : std::string(), names.size() - 1,
                      names.empty() ? std::string() : names.back());
+        } else if (language == 0) {  // (MH4U before its language is known reads 0 too: not a fault)
+            MH4N_LOG(Debug, kLog, "monster names: none in {} ({})", Folder(language), why);
         } else {
             MH4N_LOG(Warning, kLog, "monster names: none in {} ({})", Folder(language), why);
         }

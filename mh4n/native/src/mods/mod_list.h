@@ -49,6 +49,9 @@ struct Mod {
     bool code = false;             // a code replacement or patch: the code library must be made with it
     bool exheader = false;         // an exheader.bin (it counts as part of a code mod: code is true too)
     bool from_game_folder = false;  // copied from the mods folder beside the game (the app replaces it at start)
+    // a code mod that leaves the game's menus where they are, a file keeps_screens.txt in its folder
+    // says so: the app doesn't take it for a single-screen mod, and the port's own single-screen mode stays usable
+    bool keeps_screens = false;
 };
 
 // <user>/load/mods/

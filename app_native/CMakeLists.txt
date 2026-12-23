@@ -24,6 +24,8 @@ add_library(main SHARED android_main.cpp controls.cpp padmap.cpp ui.cpp touch.cp
             cache_clear.cpp verify_files.cpp diag.cpp frame_gen.cpp fsr1.cpp vignette.cpp hunt_numbers.cpp hunt_bars.cpp quick_items.cpp unzip.c zipw.c
             weapon_tree_ui.cpp weapon_tree_panel.cpp item_wheel_ui.cpp item_wheel_panel.cpp second_screen.cpp
             profile_port.cpp)
+# (the interface's words in Korean and Japanese, locale_cjk.h; offered where the phone's fonts have their letters)
+target_sources(main PRIVATE locale_cjk.cpp)
 # The port's chat (chat/, the same files as MHGU's runtime/chat; chat_app.cpp is this app's side of it): its keys and
 # signatures with libsecp256k1 (third_party/secp256k1, MIT), its relays through the system's TLS (the app's ChatSocket)
 set(CHAT_SRC chat/chat.cpp chat/chat_crypto.cpp chat/chat_json.cpp chat/chat_text.cpp chat/chat_overlay.cpp

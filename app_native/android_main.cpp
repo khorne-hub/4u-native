@@ -715,7 +715,8 @@ int main(int argc, char* argv[]) {
     bool code_mod = false, touch_start_set = false;
     {
         const auto mods = mh4n::mods::Enabled(mh4n::mods::Folder(user), content_title_of(game));
-        code_mod = std::any_of(mods.begin(), mods.end(), [](const mh4n::mods::Mod& m) { return m.code; });
+        // (a code mod with keeps_screens.txt changes no menu: not a single-screen mod, mod_list.h)
+        code_mod = std::any_of(mods.begin(), mods.end(), [](const mh4n::mods::Mod& m) { return m.code && !m.keeps_screens; });
         // (MH4U_TOUCH_START=hidden|shown in launch.txt's env=: a test run's start, whatever the library)
         const char* start = std::getenv("MH4U_TOUCH_START");
         if (start != nullptr && (std::strcmp(start, "hidden") == 0 || std::strcmp(start, "shown") == 0)) {
@@ -774,12 +775,12 @@ int main(int argc, char* argv[]) {
         const char* env_one = std::getenv("MH4U_SINGLE_SCREEN");
         const std::string run_one = env_one != nullptr ? env_one : one;
         const bool run_on = run_one == "1" || run_one == "on" || run_one == "true" || run_one == "yes";
-        ui_set_one_screen(code_mod || (run_on && content_title() == kContentTitle));
+        ui_set_one_screen(code_mod || (run_on && content_one_screen(content_title())));
         if (code_mod) {
             setenv("MH4U_SINGLE_SCREEN", "off", 1);
             if (on) Logf("one screen: off for this start (a code mod is on)");
-        } else if (on && !touch_start_set && content_title() == kContentTitle) {
-            // (the USA game only: another region's library made before 1.0 has no addresses for it, and the hooks keep
+        } else if (on && !touch_start_set && content_one_screen(content_title())) {
+            // (the games of content_one_screen only: another region's library made before 1.0 has no addresses for it, and the hooks keep
             // the mode off then, so its touch screen stays in view)
             ui_set_bottom_default(false);
         }

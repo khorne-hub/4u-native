@@ -1,5 +1,6 @@
 // The item wheel's panel (item_wheel_panel.h). The same file in every port.
 #include "item_wheel_panel.h"
+#include "locale_cjk.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -209,6 +210,7 @@ ImU32 ItemColour(int colour) {
 }
 
 const char* Words(const char* english, bool spanish) {
+    if (const char* own = cjk_of(english)) return own;  // (its Korean or Japanese: locale_cjk.h)
     if (!spanish) return english;
     static const char* const T[][2] = {
         {"Move the mouse toward an item and let go of the key  \xC2\xB7  Wheel: page",

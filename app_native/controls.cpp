@@ -31,6 +31,7 @@
 #include "item_wheel_ui.h"
 #include "padmap.h"
 #include "settings_panel.h"
+#include "locale_cjk.h"
 #include "touch.h"
 #include "ui.h"
 
@@ -279,10 +280,10 @@ void input_report() {
             const char* q1 = static_cast<const char*>(std::memchr(p, '"', n));
             const char* q2 = q1 ? static_cast<const char*>(std::memchr(q1 + 1, '"', n - (q1 + 1 - p))) : nullptr;
             const std::string who = q1 && q2 ? std::string(q1 + 1, q2) : std::string();
-            settings_panel_notice((who.empty() ? std::string("Your controller") : who) +
-                                      " sends a keyboard's keys: it is in its keyboard mode, and the game reads only some of "
+            settings_panel_notice((who.empty() ? std::string(cjk_en("Your controller")) : who) +
+                                      cjk_en(" sends a keyboard's keys: it is in its keyboard mode, and the game reads only some of "
                                       "its buttons. Switch it to its controller (Android) mode, often a button held with "
-                                      "another (see its manual), or bind its keys in Controls, Keyboard and mouse, Keybinds.",
+                                      "another (see its manual), or bind its keys in Controls, Keyboard and mouse, Keybinds."),
                                   (who.empty() ? std::string("Tu mando") : who) +
                                       " manda teclas de teclado: está en su modo teclado y el juego lee solo algunos de sus "
                                       "botones. Pásalo a su modo mando (Android), en muchos un botón mantenido junto con otro "
@@ -413,8 +414,8 @@ void joystick_seen(SDL_JoystickID id) {
     if (name != nullptr && name[0] == '0' && name[1] == 'x' && std::strchr(name, '/') != nullptr) return;
 #endif
     const std::string who = name ? name : "";
-    settings_panel_notice((who.empty() ? std::string("A controller") : who) +
-                              ": to use it, map it in the settings: Controls, Controller, Map a controller.",
+    settings_panel_notice((who.empty() ? std::string(cjk_en("A controller")) : who) +
+                              cjk_en(": to use it, map it in the settings: Controls, Controller, Map a controller."),
                           (who.empty() ? std::string("Un mando") : who) +
                               ": para usarlo, mapéalo en las opciones: Controles, Mando, Mapear un mando.");
 }

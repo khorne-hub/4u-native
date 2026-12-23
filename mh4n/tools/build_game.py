@@ -341,6 +341,19 @@ def translate_tables(version: dict, entries: dict, hooks: dict, tunables: dict) 
     tunables, missing_tunables = shifts.translate_keys(tunables)
     print(f"addresses from {version['shifts']}: {len(entries)} entry points "
           f"({len(dropped)} in code this version changed, left to the analysis)")
+    if version.get("entries"):
+        # (this version's own entry points, at its own addresses: functions reached only through a pointer the
+        # analysis doesn't follow, whose counterpart in the target version the map has no address for)
+        added = 0
+        with open(os.path.join(ROOT, version["entries"])) as f:
+            for line in f:                               # (config/extra_entries.txt's format: <address> <mode>  # why)
+                parts = line.split("#", 1)[0].split()
+                if parts:
+                    a = int(parts[0], 16)
+                    mode = "thumb" if (a & 1 or (len(parts) > 1 and parts[1] == "thumb")) else "arm"
+                    added += (a & ~1) not in entries
+                    entries.setdefault(a & ~1, mode)
+        print(f"  {added} more entry points of this version's own ({version['entries']})")
     if missing_hooks or missing_tunables:
         raise SystemExit("no address in this version for "
                          + ", ".join([f"hook 0x{a:08x}" for a in missing_hooks]

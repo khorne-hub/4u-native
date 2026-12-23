@@ -48,9 +48,9 @@ std::string Trim(std::string s) {
 // levels in bits 0-5, the width in 6-18 and the height in 19-31, +12 the format in bits 8-15, 0x10 the console's IA4;
 // one level, its texels the last width x height bytes): its large icons from y 208, 24 pixels a cell, ten a row, which
 // the game tints by rarity. Each weapon's cell, made kIconSide a side with whole pixels, side by side, RGBA.
-bool ReadIcons(const fs::GameRomFsFile& arc, const char* lang, std::vector<std::uint8_t>* out) {
+bool ReadIcons(const fs::GameRomFsFile& arc, int language, std::vector<std::uint8_t>* out) {
     std::vector<unsigned char> t;
-    if (!monster_names::ArcFile(arc, std::string(lang) + "\\lyt\\common\\texture\\cmn_icon_GSM_NOMIP", &t) || t.size() < 20 ||
+    if (!monster_names::ArcFile(arc, monster_names::Root(language) + "lyt\\common\\texture\\cmn_icon_GSM_NOMIP", &t) || t.size() < 20 ||
         std::memcmp(t.data(), "TEX", 4) != 0)
         return false;
     auto le32 = [&](std::size_t at) { return std::uint32_t{t[at]} | t[at + 1] << 8 | t[at + 2] << 16 | std::uint32_t{t[at + 3]} << 24; };
@@ -78,9 +78,10 @@ bool ReadIcons(const fs::GameRomFsFile& arc, const char* lang, std::vector<std::
 }
 
 // The items' names (the recipes' materials), one text an id: <language>\msg\itemName_<language>
-bool ReadItems(const fs::GameRomFsFile& arc, const char* lang, std::vector<std::string>* out) {
+bool ReadItems(const fs::GameRomFsFile& arc, int language, std::vector<std::string>* out) {
     std::vector<unsigned char> lmd;
-    if (!monster_names::ArcFile(arc, std::string(lang) + "\\msg\\itemName_" + lang, &lmd)) return false;
+    const std::string file = monster_names::Root(language) + "msg\\itemName_" + monster_names::Folder(language);
+    if (!monster_names::ArcFile(arc, file, &lmd)) return false;
     if (!monster_names::LmdTexts(lmd, out)) return false;
     for (std::string& s : *out) s = Trim(s);
     return true;
@@ -139,13 +140,13 @@ void ReadItemTable(const std::vector<std::uint8_t>& d, ItemLooks* out) {
 bool Read(int language, std::vector<std::vector<std::string>>* names, std::string* why) {
     const char* lang = monster_names::Folder(language);
     if (!lang) return *why = "no texts in that language", false;
-    const std::string arc_path = std::string(lang) + "/data/core_common.arc";
+    const std::string arc_path = monster_names::ArcPath(language);
     fs::GameRomFsFile arc;
     if (!fs::OpenGameRomFsFile(arc_path, &arc, why)) return false;
     const char* where = arc.update ? "the update's RomFS" : "the game's RomFS";
     names->assign(kClasses, {});
     for (int c = 0; c < kClasses; ++c) {
-        const std::string file = std::string(lang) + "\\msg\\" + kFiles[c] + "_" + lang;
+        const std::string file = monster_names::Root(language) + "msg\\" + kFiles[c] + "_" + lang;
         std::vector<unsigned char> lmd;
         if (!monster_names::ArcFile(arc, file, &lmd)) return *why = arc_path + " of " + where + " has no " + file, false;
         if (!monster_names::LmdTexts(lmd, &(*names)[c])) return *why = file + " of " + where + " can't be read", false;
@@ -170,12 +171,11 @@ void Prepare(int language) {
         const auto t0 = std::chrono::steady_clock::now();
         const bool ok = Read(language, &names, &why);
         if (ok) {  // (the recipes' items and the classes' icons, from the same file)
-            const char* lang = monster_names::Folder(language);
             fs::GameRomFsFile arc;
             std::string why2;
-            if (fs::OpenGameRomFsFile(std::string(lang) + "/data/core_common.arc", &arc, &why2)) {
-                if (!ReadItems(arc, lang, &items)) items.clear();
-                if (!ReadIcons(arc, lang, &icons)) icons.clear();
+            if (fs::OpenGameRomFsFile(monster_names::ArcPath(language), &arc, &why2)) {
+                if (!ReadItems(arc, language, &items)) items.clear();
+                if (!ReadIcons(arc, language, &icons)) icons.clear();
             }
         }
         if (!ok && why == "no game runs") {  // (too early: again on a later call)
@@ -237,9 +237,10 @@ void ReadLooks(int language) {
     const char* what = "none";
     const char* lang = monster_names::Folder(language);
     fs::GameRomFsFile arc;
-    if (lang && fs::OpenGameRomFsFile(std::string(lang) + "/data/core_common.arc", &arc, &why)) {
-        if (!ReadItems(arc, lang, &looks->names)) looks->names.clear();
-        if (ReadSheetIa4(arc, std::string(lang) + "\\lyt\\common\\texture\\cmn_icon_GSM_NOMIP", looks.get())) what = "the game's sheet";
+    if (lang && fs::OpenGameRomFsFile(monster_names::ArcPath(language), &arc, &why)) {
+        if (!ReadItems(arc, language, &looks->names)) looks->names.clear();
+        if (ReadSheetIa4(arc, monster_names::Root(language) + "lyt\\common\\texture\\cmn_icon_GSM_NOMIP", looks.get()))
+            what = "the game's sheet";
     }
     if (why == "no game runs") {  // (too early: again on a later call)
         std::lock_guard lock(g_mutex);

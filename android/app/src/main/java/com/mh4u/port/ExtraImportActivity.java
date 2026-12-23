@@ -63,7 +63,7 @@ public class ExtraImportActivity extends Activity {
     /** The quest files and DLC titles of a folder chosen, and which game they are for. */
     private static final class Found {
         List<File> quests = new ArrayList<>();
-        String title;  // 00126300 the USA game, 00126100 Europe's; null: the path doesn't say
+        String title;  // 00126300 the USA game, 00126100 Europe's, 0011d700 MH4G JPN's, 00153200 MH4G KOR's; null: the path doesn't say
         File from;
         List<DlcImport.Title> dlc = new ArrayList<>();
     }
@@ -247,12 +247,14 @@ public class ExtraImportActivity extends Activity {
         return out;
     }
 
-    /** The game an extra data folder's path says: its id, 00001263 (USA) or 00001261 (Europe). */
+    /** The game an extra data folder's path says: its id, 00001263 (USA), 00001261 (Europe), 000011D7 (MH4G JPN) or 00001532 (MH4G KOR). */
     private static String titleOf(File dir) {
         for (File d = dir; d != null; d = d.getParentFile()) {
             String n = d.getName().toLowerCase(Locale.ROOT);
             if (n.equals("00001263") || n.contains("0x01263")) return "00126300";
             if (n.equals("00001261") || n.contains("0x01261")) return "00126100";
+            if (n.equals("000011d7") || n.contains("0x011d7")) return "0011d700";
+            if (n.equals("00001532") || n.contains("0x01532")) return "00153200";
         }
         return null;
     }
@@ -282,7 +284,7 @@ public class ExtraImportActivity extends Activity {
                     File[] ids1 = id0.listFiles(File::isDirectory);
                     if (ids1 == null) continue;
                     for (File id1 : ids1)
-                        for (String ext : new String[] {"00001263", "00001261"}) {
+                        for (String ext : new String[] {"00001263", "00001261", "000011D7", "00001532"}) {
                             Found f = find(new File(id1, "extdata/00000000/" + ext), 3);
                             if (f != null && (best == null || f.quests.size() > best.quests.size())) best = f;
                         }
@@ -375,8 +377,8 @@ public class ExtraImportActivity extends Activity {
                       : "There is no room for the DLC (" + (need >> 20) + " MB). Free some space and try again.";
         if (f.quests.isEmpty()) return null;
         if (f.title != null && !f.title.equals(mine))
-            return es ? "Esas misiones son de la versión " + (f.title.equals("00126100") ? "europea" : "de EE. UU.") + " y tu juego es de la otra: solo sirven las de la misma región."
-                      : "Those quests are for the " + (f.title.equals("00126100") ? "European" : "USA") + " game and yours is the other one: only the same region's work.";
+            return es ? "Esas misiones son de la versión " + DlcImport.region(f.title, true) + " y tu juego es de otra: solo sirven las de la misma región."
+                      : "Those quests are for the " + DlcImport.region(f.title, false) + " game and yours is another one: only the same region's work.";
         for (File q : f.quests) {
             long n = q.length();
             if (n <= 0 || n > MAX_SIZE)

@@ -35,8 +35,6 @@ namespace {
 
 // ---- what is in a folder -------------------------------------------------------------------------
 
-constexpr unsigned long long kUsa = 0x00126300ull, kEur = 0x00126100ull, kMh4g = 0x0011D700ull;
-
 // "game", "update" or "" for a file: by the title in it (an NCSD's partition 0, a CIA's content 0), as Dump.describe
 std::string Describe(const std::string& path) {
     std::string error;
@@ -45,10 +43,24 @@ std::string Describe(const std::string& path) {
     mh4n::fs::dump::Ncch n;
     if (!mh4n::fs::dump::FindNcch(*file, &n, &error)) return "";
     const unsigned long long unique = n.program_id & 0xFFFFFFFFull, high = n.program_id >> 32;
-    const bool ours = unique == kUsa || unique == kEur || unique == kMh4g;
+    const bool ours = mh4n::fs::dump::IsKnownGame(static_cast<mh4n::u32>(unique));
     if (high == 0x00040000ull && ours) return "game";
     if (high == 0x0004000Eull && ours) return "update";
     return "";
+}
+
+// The updates the port runs the games with, for the messages
+#define UPDATES_EN "1.3.0 for MH4U USA, 1.1.0 for Europe, 4.4.0 for MH4G JPN; MH4G KOR has none"
+#define UPDATES_ES "1.3.0 para MH4U de EE. UU., 1.1.0 para Europa, 4.4.0 para MH4G de Japón; MH4G de Corea no tiene"
+
+// The game runs from its own code, without an update (MH4G KOR: dump_source.h's RunsWithoutUpdate)
+bool RunsWithoutUpdate(const std::string& base) {
+    std::string error;
+    auto file = mh4n::fs::PositionedFile::Open(base, &error);
+    if (!file) return false;
+    mh4n::fs::dump::Ncch n;
+    if (!mh4n::fs::dump::FindNcch(*file, &n, &error)) return false;
+    return mh4n::fs::dump::RunsWithoutUpdate(static_cast<mh4n::u32>(n.program_id & 0xFFFFFFFFull));
 }
 
 // Why the game or its update can't be built or played from (the Android app's Dump.unusable, fix1208): encrypted, or cut
@@ -185,11 +197,14 @@ PcGameFolder pc_look_at_folder(const std::string& folder, bool es) {
         std::error_code ec;
         if (fs::is_regular_file(mh4n::utf8::PathFromUtf8(lib), ec)) f.library = lib;
     }
+    // (MH4G KOR: its folder needs no update, and a .cia found there isn't its own: not used)
+    f.no_update = !f.base.empty() && RunsWithoutUpdate(f.base);
+    if (f.no_update) f.update.clear();
     if (f.base.empty() && f.update.empty()) {
-        f.problem = say("No game here: the folder needs your game (.3ds or .cci) and its 1.3.0 update (.cia), both "
+        f.problem = say("No game here: the folder needs your game (.3ds or .cci) and its update (.cia: " UPDATES_EN "), "
                         "decrypted.",
-                        "Aquí no hay juego: la carpeta necesita tu juego (.3ds o .cci) y su actualización 1.3.0 (.cia), "
-                        "los dos descifrados.");
+                        "Aquí no hay juego: la carpeta necesita tu juego (.3ds o .cci) y su actualización (.cia: " UPDATES_ES "), "
+                        "descifrados.");
         return f;
     }
     if (f.base.empty()) {
@@ -197,9 +212,9 @@ PcGameFolder pc_look_at_folder(const std::string& folder, bool es) {
                         "Falta el juego (.3ds o .cci, descifrado), al lado de la actualización.");
         return f;
     }
-    if (f.update.empty()) {
-        f.problem = say("The 1.3.0 update (.cia, decrypted) is missing, beside the game.",
-                        "Falta la actualización 1.3.0 (.cia, descifrada), al lado del juego.");
+    if (f.code_file().empty()) {
+        f.problem = say("The game's update (.cia, decrypted) is missing, beside the game: " UPDATES_EN ".",
+                        "Falta la actualización del juego (.cia, descifrada), al lado del juego: " UPDATES_ES ".");
         return f;
     }
     for (const std::string& file : {f.base, f.update}) {  // (encrypted or cut short: said before a build of hours)
@@ -328,6 +343,12 @@ void Heading(const char* title) {
 std::string FileName(const std::string& path) {
     return path.empty() ? std::string() : mh4n::utf8::PathToUtf8(mh4n::utf8::PathFromUtf8(path).filename());
 }
+// The folder's update: its file, or that the game needs none
+void UpdateLine(const PcGameFolder& f) {
+    Line(T("Update:", "Actualización:"), f.no_update ? T("not needed (this game has none)", "no hace falta (este juego no tiene)")
+                                         : f.update.empty() ? T("missing", "falta") : FileName(f.update),
+         f.no_update || !f.update.empty());
+}
 
 // A font of the system's for the screen (Segoe UI's semibold, as Windows' own dialogs), else ImGui's
 void LoadFont(float size) {
@@ -413,10 +434,10 @@ const char* FailureText(const char* stage) {
                  "No se puede escribir en la carpeta del juego. Elige una carpeta en la que puedas escribir (no dentro de "
                  "Archivos de programa).");
     if (s == "extract" || s == "version" || s == "mods")
-        return T("Your game files aren't the ones needed: the game (.3ds or .cci) and its 1.3.0 update (.cia), both "
+        return T("Your game files aren't the ones needed: the game (.3ds or .cci) and its update (.cia: " UPDATES_EN "), "
                  "decrypted, from your own copy. A code mod in the folder's mods may not fit this version.",
-                 "Tus archivos del juego no son los que hacen falta: el juego (.3ds o .cci) y su actualización 1.3.0 (.cia), "
-                 "los dos descifrados, de tu propia copia. Un mod de código en la carpeta mods puede no servir para esta "
+                 "Tus archivos del juego no son los que hacen falta: el juego (.3ds o .cci) y su actualización (.cia: " UPDATES_ES "), "
+                 "descifrados, de tu propia copia. Un mod de código en la carpeta mods puede no servir para esta "
                  "versión.");
     if (s == "memory")
         return T("The PC ran out of memory. Close other programs and try again: it goes on from where it stopped, with fewer "
@@ -542,7 +563,7 @@ std::string pc_launcher(const PcGameFolder& current, bool es, bool open_builder)
     std::string result;
     bool running = true;
     std::thread checker;
-    bool page = open_builder && !f.base.empty() && !f.update.empty();  // (the builder's page)
+    bool page = open_builder && !f.base.empty() && !f.code_file().empty();  // (the builder's page)
     PcbJob job;
     PcbInfo info;
     std::string confirm;  // the question open over the page: "cancel", "close", "startover", "tools" ("": none)
@@ -695,8 +716,8 @@ std::string pc_launcher(const PcGameFolder& current, bool es, bool open_builder)
             ImGui::PushTextWrapPos(pad + w);
             Wrapped(T("Choose the folder with your own copy of the game. It needs:",
                       "Elige la carpeta con tu propia copia del juego. Necesita:"), TEXT);
-            Wrapped(T("  - the game (.3ds or .cci) and its 1.3.0 update (.cia), both decrypted;",
-                      "  - el juego (.3ds o .cci) y su actualización 1.3.0 (.cia), los dos descifrados;"), DIM);
+            Wrapped(T("  - the game (.3ds or .cci) and its update (.cia: " UPDATES_EN "), decrypted;",
+                      "  - el juego (.3ds o .cci) y su actualización (.cia: " UPDATES_ES "), descifrados;"), DIM);
             Wrapped(T("  - the game's code library, mh4u_code_native.dll with its .id, made once on this PC from your game "
                       "(Build the game code on this PC);",
                       "  - la librería de código del juego, mh4u_code_native.dll con su .id, que se crea una vez en esta PC con "
@@ -709,7 +730,7 @@ std::string pc_launcher(const PcGameFolder& current, bool es, bool open_builder)
             Line(T("Folder:", "Carpeta:"), f.folder.empty() ? T("none yet", "ninguna todavía") : f.folder, !f.folder.empty());
             if (!f.folder.empty()) {
                 Line(T("Game:", "Juego:"), f.base.empty() ? T("missing", "falta") : FileName(f.base), !f.base.empty());
-                Line(T("Update:", "Actualización:"), f.update.empty() ? T("missing", "falta") : FileName(f.update), !f.update.empty());
+                UpdateLine(f);
                 Line(T("Code library:", "Librería de código:"),
                      f.library.empty() ? T("missing", "falta")
                                        : FileName(f.library) + (f.library_id.empty() ? "" : "  (" + f.library_id + ")"),
@@ -722,7 +743,7 @@ std::string pc_launcher(const PcGameFolder& current, bool es, bool open_builder)
             ImGui::EndChild();
             ImGui::PopTextWrapPos();
             // the buttons, at the bottom (the builder's between them when the folder lacks only the game code)
-            const bool can_build = f.library_problem && !f.base.empty() && !f.update.empty();
+            const bool can_build = f.library_problem && !f.base.empty() && !f.code_file().empty();
             const int nb = can_build ? 4 : 3;
             const float gap = pad * .6f;
             float bw = (w - gap * (nb - 1)) / nb, build_w = bw;
@@ -772,7 +793,7 @@ std::string pc_launcher(const PcGameFolder& current, bool es, bool open_builder)
             Heading(T("WHAT IT USES", "QUÉ USA"));
             Line(T("Folder:", "Carpeta:"), f.folder, true);
             Line(T("Game:", "Juego:"), f.base.empty() ? T("missing", "falta") : FileName(f.base), !f.base.empty());
-            Line(T("Update:", "Actualización:"), f.update.empty() ? T("missing", "falta") : FileName(f.update), !f.update.empty());
+            UpdateLine(f);
             Line(T("Makes:", "Crea:"), T("mh4u_code_native.dll (+ .id), in the folder", "mh4u_code_native.dll (+ .id), en la carpeta"),
                  true);
             Line(T("Now:", "Ahora:"),
@@ -888,14 +909,14 @@ std::string pc_launcher(const PcGameFolder& current, bool es, bool open_builder)
             ImGui::SetCursorPos(ImVec2(pad, bottom + fsz * .5f));
             const int pc = done ? 100 : ran ? Percent(job) : 0;
             if (ran) ImGui::ProgressBar(std::max(0, pc) / 100.f, ImVec2(W - pad * 2, bar_h), "");
-            const bool ready = !f.base.empty() && !f.update.empty() && info.scripts_ok;
+            const bool ready = !f.base.empty() && !f.code_file().empty() && info.scripts_ok;
             const std::string line =
                 active                          ? Fmt("%s  (%d %%)", StatusLine(job).c_str(), std::max(pc, 0))
                 : job.status == PCB_FAILED      ? Fmt("%s %s", T("Stopped at:", "Se detuvo en:"), StageText(job.stage))
                 : job.status == PCB_CANCELLED   ? std::string(T("Cancelled. You can go on whenever you like.",
                                                                 "Cancelada. Puedes seguir cuando quieras."))
                 : done                          ? std::string(T("The game code is ready.", "El código del juego está listo."))
-                : f.base.empty() || f.update.empty()
+                : f.base.empty() || f.code_file().empty()
                     ? std::string(T("The game or its update is missing from the folder.", "Falta el juego o su actualización en la carpeta."))
                 : !info.scripts_ok ? std::string(T("builder_tools.zip or zigcc.exe is missing beside MH4U.exe: unzip the whole "
                                                    "MH4U-PC zip again.",
@@ -1007,7 +1028,7 @@ std::string pc_launcher(const PcGameFolder& current, bool es, bool open_builder)
                 ImGui::EndPopup();
             }
             if (act_cancel && active) pcb_cancel();
-            if (act_build && !active && !done && ready) pcb_start(f.folder, f.base, f.update, mods[mods_pick]);
+            if (act_build && !active && !done && ready) pcb_start(f.folder, f.base, f.code_file(), mods[mods_pick]);
             if (act_startover && !active) pcb_start_over(false);
             if (act_tools && !active) pcb_start_over(true);
             if (act_deltools && !active) pcb_delete_tools();

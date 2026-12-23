@@ -22,6 +22,7 @@
 #include "mh4n/host.h"
 #include "settings_icons.h"
 #include "settings_locale.h"
+#include "locale_cjk.h"
 #include "settings_panel.h"
 #include "touch.h"
 #ifndef __ANDROID__
@@ -76,9 +77,15 @@ int g_finger_row = -1;
 ImVec2 g_finger_p;
 
 #ifndef __ANDROID__
-const char* T(const char* english) { return pc_words(settings_text(settings_spanish() ? 1 : 0, english)); }  // (a PC's words)
+const char* T(const char* english) {
+    if (const char* own = cjk_of(english)) return own;  // (its Korean or Japanese: locale_cjk.h)
+    return pc_words(settings_text(settings_spanish() ? 1 : 0, english));  // (a PC's words)
+}
 #else
-const char* T(const char* english) { return settings_text(settings_spanish() ? 1 : 0, english); }
+const char* T(const char* english) {
+    if (const char* own = cjk_of(english)) return own;  // (its Korean or Japanese: locale_cjk.h)
+    return settings_text(settings_spanish() ? 1 : 0, english);
+}
 #endif
 bool is_view(Mode m) { return m == VIEW_MENU || m == VIEW_PANEL; }
 float ease(float t) {

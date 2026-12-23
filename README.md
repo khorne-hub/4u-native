@@ -1,7 +1,7 @@
 # MH4U for Android and PC
 
-Play your own copy of Monster Hunter 4 Ultimate on Android, natively and with touch controls made for phones,
-and on a Windows PC with keyboard, mouse or a controller ([PC (Windows)](#pc-windows)).
+Play your own copy of Monster Hunter 4 Ultimate, or of Monster Hunter 4G (Japan, Korea), on Android, natively and with
+touch controls made for phones, and on a Windows PC with keyboard, mouse or a controller ([PC (Windows)](#pc-windows)).
 It is not an emulator: the game's code is recompiled ahead of time into native code for your device, and runs on a
 runtime of its own that does the console's work, with its graphics drawn through Vulkan.
 
@@ -245,6 +245,9 @@ in and out by hand.
 - When you play alone, the game waits while the settings or the layout editor are open
 - The game pauses when you leave the app
 - If the game closes because of an error, a screen tells you and lets you share the log
+- **The menus in Korean and Japanese** besides English and Spanish: gear, **System**, **Language** (its
+  first choice follows the system). The Japanese translation hasn't been read by a native speaker yet. The folder screen,
+  the app's other Android screens and the error screen stay in English
 - A notice when a new version is out, and when a copy isn't the official one: see [Official downloads](#official-downloads)
 - **Damage number colour: By hit** (1.2; gear, **Graphics & Audio**, **Screen and HUD**, **Hunting aids**): each
   hit's colour as the game worked it out, as in the other ports: weak points orange, normal hits white, hard parts
@@ -278,8 +281,17 @@ Measured with the on-screen counter during development, at the phone's own resol
 - **Optional: a PC with Windows, Linux or macOS,** once, to build the game's code for your device: Python 3.10 or newer
   and about 3 GB free. Without one, the app builds it on the phone itself (Step 3): it then needs about 1 GB more free
   while it works, an internet connection the first time, and time.
-- **Your own copy of the game, decrypted:** Monster Hunter 4 Ultimate for the USA as a `.3ds` or `.cci` file, and its
-  **1.3.0 update** as a `.cia` file.
+- **Your own copy of the game, decrypted:** the game as a `.3ds` or `.cci` file, and its update as a `.cia` file:
+
+  | Game | Update |
+  |---|---|
+  | Monster Hunter 4 Ultimate, USA | 1.3.0 |
+  | Monster Hunter 4 Ultimate, Europe | 1.1.0 |
+  | Monster Hunter 4G, Japan | 4.4.0 (Ver.1.2 in the game) |
+  | Monster Hunter 4G, Korea | none: it never had one, the game alone is enough |
+
+  This guide says "the game and its update" for all of them. With the Korean game, leave the update out; a tool that asks
+  for the update takes the game's own file instead.
 
 This project does not explain how to dump a game from your console, and does not provide game files, keys or links to them.
 
@@ -298,10 +310,11 @@ Something went wrong? Most problems are in [If something goes wrong](#if-somethi
 
 ### Step 1: Put your files in one folder
 
-Put the game and its update in one folder, for example `C:\MH4U`. Any file names work. Use the ones from your own copy:
-game files from other places are often encrypted, incomplete or for another region, and then the tool or the app stops
-with an error. Once the game opens, gear → **System** → **Your game** → **Verify game files** reads the game and its
-update whole (about a minute) and tells you what is missing, cut short, changed or from another version, and what to do.
+Put the game and its update (the Korean MH4G has none) in one folder, for example `C:\MH4U`. Any file names work. Use
+the ones from your own copy: game files from other places are often encrypted, incomplete or for another region, and
+then the tool or the app stops with an error. Once the game opens, gear → **System** → **Your game** → **Verify game
+files** reads the game and its update whole (about a minute) and tells you what is missing, cut short, changed or from
+another version, and what to do.
 
 ### Step 2 (optional): One screen
 
@@ -381,7 +394,8 @@ When it says the game code is ready, `libmh4u_code_native.so` and `libmh4u_code_
 3. Unzip all of it (right-click the ZIP, **Extract All**). From inside the ZIP the tool can't find its other files, and
    its window closes at once.
 4. Open the unzipped folder, then `mh4n`, `tools`, `android`, and double-click **Build MH4U library for Android.bat**.
-5. Choose your update's `.cia`. The game beside it is found by itself; it makes the code faster.
+5. Choose your update's `.cia` (for the Korean MH4G, the game's own file). The game beside it is found by itself; it
+   makes the code faster.
 6. When it asks about mods that change the game's code, answer **Yes** if you did step 2 and choose the `mods` folder.
 
 **Linux and macOS:** install Python 3.10 or newer, download and unzip the release's **Source code (zip)** as above, open
@@ -525,7 +539,7 @@ does. Change what you like and tap **Save**; a few options say they need a resta
    folder (with its dated backups), or a folder **Export save** made. If the folder holds something else (only the extra
    data, a `.sav` image, a `.zip`), the app says what it found.
 
-The save has to be from the same game as yours: one from the other region, or from the Japanese MH4G, is refused with a
+The save has to be from the same game as yours: one from another region, or from MH4G for a copy of MH4U, is refused with a
 message that names both games, and so is a hunter's file cut short. The guild cards, event quests and Palico beside an
 emulator's save come along. The game restarts with it, and a notice says what came in (**Share log** includes it). The
 save you had is kept in `Android/data/com.mh4u.native/files/save_backups`, and it is never
@@ -553,7 +567,8 @@ bring your own, at your own risk.
 
 - Only the quest files are copied: your hunters, guild cards and Palico stay as they are. The quest files they replace are
   kept in `Android/data/com.mh4u.native/files/save_backups`.
-- They must be for the same region as your game (USA: `00001263`, Europe: `00001261`). The app says so when they aren't.
+- They must be for the same region as your game (MH4U USA: `00001263`, MH4U Europe: `00001261`,
+  MH4G Japan: `000011D7`, MH4G Korea: `00001532`). The app says so when they aren't.
 - Your game needs its extra data first: start a game and save once before you import them.
 
 **The DLC itself** (the packs of the game's own DLC shop) is a title of its own, apart from the event quests. Since 1.0.1
@@ -624,11 +639,12 @@ A mod with an `exefs` folder changes the game's code, so your code library has t
 the `mods` folder). The **Code library** row says whether your library matches the code mods that are on. If the game stops
 at start after a change of mods, its error screen offers **Mods of the last start**.
 
-**Cheats:** gear, **Mods & Cheats**, **Cheats**, **Add cheats**, and choose a `.txt` of codes for MH4U USA 1.3.0 in Azahar's and
-Citra's format (each cheat is its `[Name]` and its code lines). They come in off: turn on the ones you want and save. They
-work at once. Save your game before trying one, and use them online only if everyone in the room agrees. A cheat that
-writes into the game's code does nothing by itself in this port, whose code is translated ahead of time: select it and
-choose **Make a code mod**, turn that mod on in **Mods**, and build your code library again with it on (step 3).
+**Cheats:** gear, **Mods & Cheats**, **Cheats**, **Add cheats**, and choose a `.txt` of codes for your game and its
+version (MH4U USA 1.3.0, for one: another game's codes write in the wrong places) in Azahar's and Citra's format (each
+cheat is its `[Name]` and its code lines). They come in off: turn on the ones you want and save. They work at once. Save
+your game before trying one, and use them online only if everyone in the room agrees. A cheat that writes into the
+game's code does nothing by itself in this port, whose code is translated ahead of time: select it and choose **Make a
+code mod**, turn that mod on in **Mods**, and build your code library again with it on (step 3).
 
 **Faster eating and drinking** is a comfort since 1.0.2.6 ([Comforts](#comforts)). The two cheats for it that earlier
 versions put at the end of the list are taken out of your cheats, and if one of them was on, the comfort comes on the
@@ -711,8 +727,8 @@ nobody types an address or forwards a port on a router.
 4. Then, as in a room: in the game, the **Gathering Hall**'s **Local Play**. One hunter creates a hall and the others find
    it there. The chat's **Room** chat is the hub's.
 
-Only copies of the same region play together: USA with USA, Europe with Europe (Monster Hunter 4G has no hubs). Everyone
-should have the same version of this app.
+Only copies of the same region play together: USA with USA, Europe with Europe (Monster Hunter 4G has no hubs; its rooms
+are for copies of the same region too). Everyone should have the same version of this app.
 
 **Hub server** chooses the server. The default, `meoli.viewdns.net`, is a community server run by Klark231, a player (not
 by this project); it keeps each game's and region's hubs apart. (MHGU's community server, `hunterhubid-gu-hub.duckdns.org`,
@@ -889,7 +905,7 @@ Use the name of the APK you downloaded. It's optional: the game runs the same wi
 | The window of **Build MH4U library for Android.bat** opens and closes at once | Unzip all of the **Source code (zip)** first (right-click, **Extract All**) and open the `.bat` from the unzipped folder, not from inside the ZIP. Still closing: open that `android` folder, click the address bar, type `cmd`, press Enter, then type `"Build MH4U library for Android.bat"` and press Enter. The window stays open and shows what went wrong |
 | `python` is not recognized | Install Python again, tick **Add python.exe to PATH**, and open the script again |
 | "... is encrypted" | The game and the update have to be decrypted copies of your own |
-| "this code.bin isn't a version the project knows" | Use the USA game's 1.3.0 update |
+| "this code.bin isn't a version the project knows" | Use the update [your game needs](#what-you-need): 1.3.0 for MH4U USA, 1.1.0 for Europe, 4.4.0 for MH4G Japan |
 | The app says the game or the update is missing | Put both in the folder you chose, beside each other |
 | The app says the library is missing, or is from another version | The library was made with another version's tool. Do step 3 again with the **Source code (zip)** of the same release as your APK, and copy both files (`.so` and `.id`) to the folder |
 | The game stops at start, and the log says the library "was built against a different recomp.h" | Same as above: the library comes from another tool or another version. Build it again with this version's tool (step 3) and copy both files |
@@ -982,8 +998,8 @@ processor, graphics card and frame rate helps.
 - **Free space:** about 4.3 GB for your game folder, about 2 GB more while the game code is made (about 300 MB stays,
   the tools, which can be deleted afterwards), and about 200 MB for the program and its caches.
 - **An internet connection** the first time the game code is made: its tools take about 90 MB.
-- **Your own copy of the game, decrypted:** the same as for the app, Monster Hunter 4 Ultimate for the USA as a `.3ds` or
-  `.cci` file and its **1.3.0 update** as a `.cia` file.
+- **Your own copy of the game, decrypted:** the same as for the app, the game as a `.3ds` or `.cci` file and its update as
+  a `.cia` file: see the table in [What you need](#what-you-need).
 
 ### PC setup
 
@@ -1187,6 +1203,7 @@ sh scripts/build_apk.sh     # libmain.so, the hook libraries, the on-phone build
 `scripts/android_env.sh` says where each tool is looked for. Sign with your own key in `android/keystore.properties` and
 `android/mh4u.keystore`; without them you get a debug APK. `app_native/` is the app (SDL3 and Dear ImGui), `android/` its
 Android side, `app_native/pc/` the PC's, and `mh4n/` the runtime and the recompiler (see [mh4n/README.md](mh4n/README.md)).
+`l10n/` has the menus' Korean and Japanese translations; `python l10n/build_tables.py` makes the app's tables from them.
 
 The PC version, in Git Bash on Windows, with [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) 20241217 for
 x86_64 with the UCRT, CMake 3.25 or newer, Ninja and Python 3.10 or newer:

@@ -81,7 +81,7 @@ final class SaveFolder {
         return shut > 0 && shut >= parse(m.get("time"));
     }
     static final String ZEROS = "00000000000000000000000000000000";
-    static final String[] TITLES = {"00126300", "00126100"};
+    static final String[] TITLES = {"00126300", "00126100", "0011d700", "00153200"};  // (USA, Europe, MH4G JPN, MH4G KOR)
     static final String[] FILES = {"system", "user1", "user2", "user3"};
     static final long FRESH_S = 15 * 60;  // (the marker is renewed every 5 minutes: older than this, nobody has it open)
 
@@ -97,7 +97,8 @@ final class SaveFolder {
     static File dataDir(File root, String t) { return new File(sdmc(root), "title/00040000/" + t + "/data/00000001"); }
     static File metaFile(File root, String t) { return new File(sdmc(root), "title/00040000/" + t + "/data/00000001.metadata"); }
     static File extDir(File root, String t) {
-        return new File(sdmc(root), "extdata/00000000/" + (t.equals("00126100") ? "00001261" : "00001263"));
+        return new File(sdmc(root), "extdata/00000000/" + (t.equals("00126100") ? "00001261" : t.equals("0011d700") ? "000011D7"
+                : t.equals("00153200") ? "00001532" : "00001263"));
     }
 
     /**

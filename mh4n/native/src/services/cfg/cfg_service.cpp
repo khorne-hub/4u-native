@@ -372,6 +372,11 @@ private:
 
     // GetConfig / GetSystemConfig. Inputs: 1: size, 2: block id, 3-4: the output buffer.
     void ReadBlock(Request& request, u16 access) {
+        // The language fitted to the game's region first, as Azahar's load does before the game runs
+        // (UpdatePreferredRegionCode): a game that reads the language block without asking GetRegion (MH4G
+        // KOR) would otherwise read English, which a USA or Europe game fits but MH4G KOR doesn't (its RomFS
+        // has kor/ only). Once per run; nothing changes for a game English fits.
+        module_.GetSystemLanguage(Context());
         const u32 size = request.Pop<u32>();
         const u32 block_id = request.Pop<u32>();
         const MappedBuffer* buffer = request.PopMappedBuffer();

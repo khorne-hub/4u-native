@@ -62,6 +62,12 @@ final class DlcImport {
 
     private String t(String spanish, String english) { return es ? spanish : english; }
 
+    /** The region a save, quest or DLC title is for, as the messages name it (Spanish: "la versión ..."). */
+    static String region(String title, boolean es) {
+        return title.equals("00126100") ? (es ? "europea" : "European") : title.equals("0011d700") ? (es ? "japonesa" : "Japanese")
+                : title.equals("00153200") ? (es ? "coreana" : "Korean") : (es ? "de EE. UU." : "USA");
+    }
+
     // ---- bytes
     private static long be32(byte[] b, int o) {
         return (b[o] & 0xFFL) << 24 | (b[o + 1] & 0xFFL) << 16 | (b[o + 2] & 0xFFL) << 8 | (b[o + 3] & 0xFFL);
@@ -286,7 +292,7 @@ final class DlcImport {
     }
 
     /**
-     * The checks a title has to pass, with `game` the player's game (00126300 or 00126100): sets t.problem (null: it
+     * The checks a title has to pass, with `game` the player's game (one of SaveFolder.TITLES): sets t.problem (null: it
      * can be imported) and t.readable.
      */
     void check(Title t, String game) {
@@ -297,11 +303,12 @@ final class DlcImport {
             else if (firstState == null && !k.state.equals("missing")) firstState = k.state;
         }
         String low = t.low();
-        if (!low.equals("00126300") && !low.equals("00126100"))
-            t.problem = t("El DLC " + t.id() + " no es de Monster Hunter 4 Ultimate.", "The DLC " + t.id() + " is not Monster Hunter 4 Ultimate's.");
+        if (!java.util.Arrays.asList(SaveFolder.TITLES).contains(low))
+            t.problem = t("El DLC " + t.id() + " no es de Monster Hunter 4 Ultimate ni de Monster Hunter 4G.",
+                          "The DLC " + t.id() + " is not Monster Hunter 4 Ultimate's or Monster Hunter 4G's.");
         else if (!low.equals(game))
-            t.problem = t("Ese DLC es de la versión " + (low.equals("00126100") ? "europea" : "de EE. UU.") + " y tu juego es de la otra: solo sirve el de la misma región.",
-                          "That DLC is for the " + (low.equals("00126100") ? "European" : "USA") + " game and yours is the other one: only the same region's works.");
+            t.problem = t("Ese DLC es de la versión " + region(low, true) + " y tu juego es de otra: solo sirve el de la misma región.",
+                          "That DLC is for the " + region(low, false) + " game and yours is another one: only the same region's works.");
         else if (t.readable == 0)
             t.problem = t("El DLC " + t.id() + " ", "The DLC " + t.id() + " ") + why(firstState != null ? firstState : "missing");
         else if (firstState != null)  // some contents can be read, some can't: one bad copy, refused as a whole
