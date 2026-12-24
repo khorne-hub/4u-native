@@ -9,6 +9,7 @@
 #include "onescreen.h"
 #include "swkbd_bridge.h"
 #include "gather.h"  // (gather everything in one press, 1.0.1)
+#include "transmog.h"  // (the look from the box and Hide the helmet)
 #include "online.h"  // (MHGU's online options: the monsters' health by the hunters, 1.0.3)
 
 #include <algorithm>
@@ -463,6 +464,8 @@ void Set(Options& o, const std::string& key, const std::string& value) {
         o.trace_filters = IsOn(value);
     } else if (Gather::SetOption(key, value)) {
         // gather_all, gather_trace (gather.cpp keeps them)
+    } else if (Transmog::SetOption(key, value)) {
+        // transmog, transmog_page, hide_helmet, transmog_trace (transmog.cpp keeps them)
     } else if (Online::SetOption(key, value)) {
         // monster_hp_1 .. monster_hp_4, monster_hp_village, online_trace (online.cpp keeps them)
     } else if (key == "qol_hold_gather") {
@@ -541,6 +544,8 @@ Options LoadOptions(std::vector<std::string>& log) {
     Gather::Reset();  // (gather.cpp's options are read with these: off unless set)
     Online::Reset();  // (online.cpp's too: 1.0 for every number of hunters)
     Gather::SetLog([](const std::string& line) { LogInfo("{}", line); });
+    Transmog::Reset();  // (transmog.cpp's too: off unless set)
+    Transmog::SetLog([](const std::string& line) { LogInfo("{}", line); });
     const std::string path = P().UserDir() + "mh4u.ini";
     // through the platform, not std::ifstream: on Android the user folder is not the host's
     // root, and only the host's file layer translates the guest path to the file under it.
@@ -620,6 +625,7 @@ Options LoadOptions(std::vector<std::string>& log) {
         }
     }
     if (Gather::On()) log.push_back("gather everything in one press: on");
+    Transmog::Describe(log);
     Online::Describe(log);
     return o;
 }
@@ -4482,6 +4488,22 @@ void MemcpyHook(RCtx* ctx, RFunc original) {
 #endif
 }
 
+/// The game's (loader, hunter) step that turns a hunter's asked models into loads (0x0065fc80, from every change of
+/// equipment and the hunter's own step): before it, this console's hunter's asked models are the look's (transmog.cpp).
+void HunterModels(RCtx* ctx, RFunc original) {
+    Transmog::BeforeModels(ctx, ctx->r[1]);
+    original(ctx);
+}
+
+/// The game's (sEquip, record, sex, inner wear) -> model number (0x002f4238): a quest's set-up asks it for each piece
+/// of the hunter, for the archives it loads and for the models the hunter is made with; for this console's hunter
+/// the answer is the look's (transmog.cpp).
+void EquipModelNumber(RCtx* ctx, RFunc original) {
+    const u32 record = ctx->r[1], sex = ctx->r[2], inner = ctx->r[3];
+    original(ctx);
+    Transmog::AfterModelNumber(ctx, record, sex, inner);
+}
+
 struct Hook {
     u32 addr;          // USA v1.3.0's (config/hooks.txt)
     const char* name;  // as in config/hooks.txt
@@ -4507,6 +4529,8 @@ constexpr Hook HOOKS[] = {
     {0x00b92e24, "QuestHud::updatePanels", QuestPanels},
     {0x00827524, "uEnemy::netReceive", Online::EmReceive},
     {0x00921f3c, "uEnemy::addPartDamage", HuntAids::PartDamage},  // (each hit as the hit step worked it out: By hit)
+    {0x0065fc80, "sPlayerModel::update", HunterModels},  // (the look from the box, Hide the helmet: transmog.cpp)
+    {0x002f4238, "sEquip::modelNumber", EquipModelNumber},  // (the same, in a quest)
     {0x001091f4, "svcGetThreadId", GetThreadIdHook},  // (the job loop's ~790 a frame, no system call: 1.2)
     {0x0010ed68, "__rt_memcpy_w", MemcpyHook},  // (the game's word copy by the host's memcpy: 1.2)
     {0x002bc238, "uBloomFilter::render", FilterRender},
@@ -4573,6 +4597,7 @@ std::vector<std::string> Install(const RCodeInfo& info) {
     if (!options.host_memcpy) log.push_back("the game's word copy: its own code (host_memcpy off)");
     // (gather.cpp calls the game's functions only when this library has them at this version's addresses)
     if (const std::string why = Gather::Check(info); !why.empty()) log.push_back(why);
+    if (const std::string why = Transmog::Check(info); !why.empty()) log.push_back(why);
     if (const std::string why = OneScreen::Check(info); !why.empty()) log.push_back(why);
     if (HuntAids::MonstersOnMap()) log.push_back("monsters always on the map: large monsters kept painted (quests alone)");
     if (HuntAids::DamageNumbersOn()) log.push_back("damage numbers: each hit's damage over the monster (the app draws them)");
@@ -4972,6 +4997,9 @@ bool SetOption(const std::string& key, const std::string& value) {
         return true;
     }
     if (Gather::SetOption(key, value)) {  // gather_all, gather_trace (and the tests' gather_test): at the next frame
+        return true;
+    }
+    if (Transmog::SetOption(key, value)) {  // transmog, transmog_page, hide_helmet: at the game's next look at the models
         return true;
     }
     if (Online::SetOption(key, value)) {  // monster_hp_*, online_trace: from the next quest on

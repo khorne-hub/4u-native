@@ -210,7 +210,8 @@ in and out by hand.
 
 ### Controllers and keyboard
 
-- A controller hides the touch controls, and they come back when it's gone. **START and SELECT together** open the settings
+- A controller hides the touch controls, and they come back when it's gone. In a hunt the **Map button** stays, beside the
+  settings button, if it is on: a controller has no button for the map. **START and SELECT together** open the settings
   from any controller
 - The right stick turns the camera, without the game's Circle Pad Pro option. Clicking it locks on
 - **Town actions without the touch screen:** Guild Cards, Gestures, Friends and Hunters for Hire from a list, with the
@@ -678,6 +679,14 @@ And two more, as in the MHXX port:
 - **Eat and drink faster:** potions, drinks and meat as fast as with the Speed Eating skill, without having it;
   **Faster still** makes drinks even quicker. You still can't walk while drinking. Off until you choose it; turned off,
   it stops at once.
+
+**Gameplay**, **Appearance** changes how your hunter looks on your own screen, in the town and in quests. Both are off until
+you turn them on, and the stats, the skills and what other hunters see stay the worn armor's:
+
+- **Look from the equipment box:** your hunter is drawn with the armor in the first five places of a page of the
+  equipment box (**Box page for the look**, 15 by default). Put the head, chest, arm, waist and leg pieces you like
+  there, in any order; a part with no piece there keeps its own look. Changed during a quest, it shows from the next one.
+- **Hide the helmet:** your hunter's face and hair show with any head piece worn.
 
 The wait after a quest already ends early here: hold ZL and ZR (gear, **Gameplay**, **End the wait**), as jM5557's *Skip
 Quest End Timer* does with A and B.

@@ -27,7 +27,7 @@
 0x00edbe90 QUEST_FLOW_PARAMS                    # hooks.cpp
 0x006bc838 QUEST_LIST_RELEASE                   # hooks.cpp
 0x00b7c010 QUEST_START                          # hooks.cpp
-0x00fb6b7c GAME_CONTROL                         # hooks.cpp, onescreen.cpp
+0x00fb6b7c GAME_CONTROL                         # hooks.cpp, onescreen.cpp, transmog.cpp
 0x01082cec QUEST_PANELS                         # hooks.cpp
 0x00e5e7f4 filter:bloom                         # hooks.cpp
 0x00e624d0 filter:motion_blur                   # hooks.cpp
@@ -149,6 +149,9 @@
 0x00fb8a1c SPOP                                 # gather.cpp (and SPLAYER, GAME_CONTROL, ITEM_BOX_OWNER, QUEST_HOLDER,
 #                                                  FRAMES_SUBMITTED's frame counter, FN_IS_LOCAL, FN_HOLDER_ENDING, SENEMY)
 0x01083854 ITEM_WINDOW                          # gather.cpp
+0x00f3ed1c SEQUIP                               # transmog.cpp (the equipment tables' object*; and SAVE, FRAME_COUNTER, FN_IS_LOCAL, above)
+0x00f3fc38 ARMOR_ROWS                           # transmog.cpp (u32[type]: the rows of each armor table)
+0x002f4238 FN_MODEL_NO                          # transmog.cpp ((sEquip, record, sex, inner wear): a record's model number)
 0x005b95b0 FN_POINT_COUNT                       # gather.cpp
 0x005b9b78 FN_POINT_ROLL                        # gather.cpp
 0x00c2347c FN_COUNT_GATHER                      # gather.cpp

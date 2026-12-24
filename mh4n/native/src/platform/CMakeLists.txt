@@ -11,6 +11,7 @@
 set(MH4N_REPO_ROOT "${MH4N_ROOT}/..")
 set(MH4N_HOOKS_SOURCE "${MH4N_REPO_ROOT}/port/src/hooks.cpp")
 set(MH4N_GATHER_SOURCE "${MH4N_REPO_ROOT}/port/src/gather.cpp")  # (gather everything in one press, 1.0.1)
+set(MH4N_TRANSMOG_SOURCE "${MH4N_REPO_ROOT}/port/src/transmog.cpp")  # (the look from the box, Hide the helmet)
 set(MH4N_ONLINE_SOURCE "${MH4N_REPO_ROOT}/port/src/online.cpp")  # (MHGU's online options: the monsters' health, 1.0.3)
 set(MH4N_KEYBOARD_SOURCE "${MH4N_REPO_ROOT}/port/src/swkbd_bridge.cpp")
 set(MH4N_ONESCREEN_SOURCE "${MH4N_REPO_ROOT}/port/src/onescreen.cpp")
@@ -29,7 +30,7 @@ if (EXISTS "${MH4N_HOOKS_SOURCE}" AND EXISTS "${MH4N_PLATFORM_HEADER}"
         list(APPEND mh4n_platform_sources "${MH4N_PRESENCE_SOURCE}")
     endif()
     set(mh4n_platform_available ON)
-    list(APPEND mh4n_platform_sources "${MH4N_GATHER_SOURCE}" "${MH4N_ONLINE_SOURCE}")
+    list(APPEND mh4n_platform_sources "${MH4N_GATHER_SOURCE}" "${MH4N_ONLINE_SOURCE}" "${MH4N_TRANSMOG_SOURCE}")
     # the health bars' monster names from the game's RomFS (1.0.1.1): this module's own, it reads port/src's hunt aids
     list(APPEND mh4n_platform_sources monster_names.cpp)
     # the net sync in a room (1.0.2, the net_sync option): this module's own
