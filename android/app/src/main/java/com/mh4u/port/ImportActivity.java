@@ -268,7 +268,7 @@ public class ImportActivity extends Activity {
 
     // ---- mods
     private static boolean isTitle(String n) { return n.matches("(?i)[0-9a-f]{16}"); }
-    private static boolean isOurs(String n) { return n.matches("(?i)0004000[0e]00126[13]00"); }
+    private static boolean isOurs(String n) { return n.matches("(?i)0004000[0e]00126[13]00|0004000[0e]0011d700|0004000000153200"); }  // (MH4U USA, Europe; MH4G JPN, KOR)
 
     /** A mod's own folder: romfs/, romfs_ext/ or exefs/ in it (in any capitals), or a code patch of its own. */
     private static boolean isModRoot(File d) {
@@ -287,7 +287,7 @@ public class ImportActivity extends Activity {
     }
 
     /** The game's own top folders in its RomFS (the PC tools' mods.py ROMFS_TOP). */
-    private static final String[] ROMFS_TOP = {"data", "eng", "fre", "ger", "ita", "spa", "jpn"};
+    private static final String[] ROMFS_TOP = {"data", "eng", "fre", "ger", "ita", "spa", "jpn", "kor"};
 
     /** A folder up to three levels down holding the game's own folders (data/, eng/...) without a romfs/: or null. */
     private static File findGameFolders(File d, int depth) {

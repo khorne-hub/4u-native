@@ -108,12 +108,50 @@ private:
     bool known_ = true;
 };
 
+// A field offset in one of the game's objects, USA v1.3.0's, with MH4G KOR's and MH4G JPN's where their objects are
+// laid out otherwise: the save object (the character's data from +0x58, not +0x5c, in both), the quest holder (KOR:
+// +0xad23 for +0xad24, and 0x800 less from +0xdc8c on; JPN: +0xad22, 4 less at +0xad50, 0x808 less from +0xdc8c on),
+// cLbMain (KOR: 0x110 more from +0x155f8 on; JPN as USA), sGameControl (JPN: 0xa4 less from +0x2f7c on). Found by
+// comparing the codes' reads of each object. SetGameAddresses picks the running version's; until then, and in every
+// other version, it is USA v1.3.0's.
+//
+//   GameOffset QUEST_STATUS{0xad24, 0xad23, 0xad22};   // USA, KOR, JPN; a u32: rd8(ctx, holder + QUEST_STATUS)
+class GameOffset {
+public:
+    GameOffset(std::uint32_t usa, std::uint32_t kor_4g, std::uint32_t jpn_mh4g)
+        : usa_(usa), kor_4g_(kor_4g), jpn_mh4g_(jpn_mh4g), here_(usa) {
+        Registry().push_back(this);
+    }
+    GameOffset(const GameOffset&) = delete;
+    GameOffset& operator=(const GameOffset&) = delete;
+    operator std::uint32_t() const { return here_; }
+    std::uint32_t Usa() const { return usa_; }
+    // here = the version's (config/versions.json's key, a library's rc_game_version)
+    void Select(std::string_view version) {
+        here_ = version == "kor_4g" ? kor_4g_ : version == "jpn_mh4g" ? jpn_mh4g_ : usa_;
+    }
+    static std::vector<GameOffset*>& Registry() {
+        static std::vector<GameOffset*> all;
+        return all;
+    }
+
+private:
+    std::uint32_t usa_, kor_4g_, jpn_mh4g_, here_;
+};
+
+// How many of the port's GameOffsets differ from USA v1.3.0's in the running version (the log's line)
+inline std::uint32_t GameOffsetsMoved() {
+    std::uint32_t n = 0;
+    for (const GameOffset* o : GameOffset::Registry()) n += static_cast<std::uint32_t>(*o) != o->Usa();
+    return n;
+}
+
 // Installs the code library's table (rc_port_addr_usa / rc_port_addr_here, `count` pairs; 0 for USA v1.3.0) and
 // translates every GameAddr. With the library's version (`version`, its rc_game_version), a GameAddr its table has
 // none for (a library made before the address was listed) takes its address from the port's copy of that version's
 // map (ShiftedAddress), and goes into `from_map` as (usa, here). Returns the USA v1.3.0 addresses of the GameAddrs still
 // unknown (0 stays 0): an address missing from config/port_addresses.txt, or one no map has; each keeps its USA v1.3.0
-// value and Known() says false.
+// value and Known() says false. Every GameOffset takes the version's offset.
 inline std::vector<std::uint32_t> SetGameAddresses(const std::uint32_t* usa, const std::uint32_t* here,
                                                    std::uint32_t count, const char* version = nullptr,
                                                    std::vector<std::pair<std::uint32_t, std::uint32_t>>* from_map = nullptr) {
@@ -139,6 +177,7 @@ inline std::vector<std::uint32_t> SetGameAddresses(const std::uint32_t* usa, con
     for (GameAddr* a : GameAddr::Registry()) {
         if (!a->Translate()) missing.push_back(a->Usa());
     }
+    for (GameOffset* o : GameOffset::Registry()) o->Select(version ? version : "");
     return missing;
 }
 

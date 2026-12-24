@@ -1,0 +1,86 @@
+# Addresses tools/version_map.py leaves out of config/shifts/jpn_mh4g.txt, found from two references at once, USA v1.3.0
+# and MH4G KOR: <USA v1.3.0> <MH4G JPN v4.4.0 (Ver.1.2)>  # how (tools/version_map.py build --manual adds each as a
+# 4-byte interval). Addresses only. Found 2026-12-23.
+#
+# code
+0x0028f2f0 0x0028844c  # PanelManager::touchAllowed, PANEL_TOUCH_ALLOWED: KOR's caller (processTouch) branches here; same function, one more instruction (an add split in two)
+0x002951fc 0x0028e398  # PANEL_PROCESS_TOUCH: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x002957a4 0x0028e93c  # PANEL_TOUCH_ALLOWED_RETURN: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x0065c18c 0x00645664  # aQuest::playing, hook:aQuest::playing: instructions around it 22/32 as USA's, 22/32 as KOR's, both here; 1/1 caller go here
+0x00694c98 0x0067e264  # sMhPad::update, hook:sMhPad::update: instructions around it 32/32 as USA's, 32/32 as KOR's, both here
+0x0069b21c 0x006844dc  # FN_QUEST_LIST_LOAD: 2 of 2 mapped callers branch here, USA's and KOR's; the same calls in the same order
+0x006b3c84 0x0069d2c8  # FN_HOLDER_ENDING: instructions around it 26/32 as USA's, 26/32 as KOR's, both here; 18/18 callers go here
+0x006b3ca0 0x0069d2e4  # FN_QUEST_101: instructions around it 24/32 as USA's, 24/32 as KOR's, both here; 7/7 callers go here
+0x006b3cd4 0x0069d318  # FN_QUEST_102: instructions around it 26/32 as USA's, 26/32 as KOR's, both here; 7/7 callers go here
+0x006b3fe0 0x0069d624  # FN_HOLDER_ASK: instructions around it 17/32 as USA's, 18/32 as KOR's, both here; 87/87 callers go here
+0x006bc838 0x006a5f88  # QUEST_LIST_RELEASE: the mapped callers branch here, USA's 1/1 and KOR's 2/2
+0x00abfbe8 0x00aa8b40  # FN_REWARD_SPECIAL: instructions around it 25/32 as USA's, 27/32 as KOR's, both here
+0x00af5250 0x00ade220  # sMhMain::frame, hook:sMhMain::frame: instructions around it 29/32 as USA's, 29/32 as KOR's, both here; the vtable's pointer go here
+0x00b0d734 0x00af6538  # FN_ROLL: instructions around it 32/32 as USA's, 32/32 as KOR's, both here
+0x00b7c010 0x00b65e94  # QUEST_START: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00b7e808 0x00b68638  # PATH_QUEST00: the string "data\quest00", the only one in .text (JPN's RomFS has data\ at its root)
+0x00b92e24 0x00b7cc24  # hook:QuestHud::updatePanels: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00c1ea00 0x00c03d28  # FN_BOX_ADD: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00c2347c 0x00c085bc  # FN_COUNT_GATHER: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00c260f0 0x00c0b048  # FN_COUNT_RARE: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+#
+# data
+0x00df5410 0x00dd698c  # PANEL_ID_TABLES: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00e5e7f4 0x00e3eba0  # filter:bloom: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00e5e844 0x00e3ebf0  # filter:bokeh: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00e5e970 0x00e3ed1c  # filter:colour: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00e5edbc 0x00e3f168  # VT_MH_SCHEDULER: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00e5f5e8 0x00e3f994  # effect:uCameraEffect: words 48/48 as USA's, 48/48 as KOR's; votes 16/16, 16/16
+0x00e5ff74 0x00e40170  # filter:haze_MH: words 48/48 as USA's, 47/48 as KOR's; votes 12/12, 12/12
+0x00e60168 0x00e40364  # effect:uSimpleEffect: words 48/48 as USA's, 48/48 as KOR's; votes 15/15, 15/15
+0x00e60ff8 0x00e410b4  # filter:outline: words 48/48 as USA's, 48/48 as KOR's; votes 11/11, 11/11
+0x00e611a4 0x00e41260  # filter:TV_noise: words 48/48 as USA's, 48/48 as KOR's; votes 9/9, 9/9
+0x00e618fc 0x00e41938  # effect:uMhSimpleEffect: words 48/48 as USA's, 48/48 as KOR's; votes 13/13, 13/13
+0x00e62480 0x00e423fc  # filter:image_plane: words 48/48 as USA's, 48/48 as KOR's; votes 13/13, 13/13
+0x00e624d0 0x00e4244c  # filter:motion_blur: words 48/48 as USA's, 48/48 as KOR's; votes 14/14, 14/14
+0x00e62520 0x00e4249c  # filter:radial_blur: words 48/48 as USA's, 48/48 as KOR's; votes 17/17, 17/17
+0x00e62f28 0x00e42db8  # filter:colour_correction: words 48/48 as USA's, 48/48 as KOR's; votes 5/10, 5/9
+0x00e6313c 0x00e42fcc  # filter:radial_blur_MH: words 48/48 as USA's, 48/48 as KOR's; votes 7/7, 7/7
+0x00e63ac4 0x00e43848  # filter:image_plane_range: words 48/48 as USA's, 48/48 as KOR's; votes 11/11, 11/11
+0x00e64d5c 0x00e44808  # VT_ADEMO: words 37/48 as USA's, 37/48 as KOR's; votes 9/13, 9/13
+0x00e64d94 0x00e44840  # VT_AINIT: words 45/48 as USA's, 45/48 as KOR's; votes 10/12, 10/12
+0x00e650bc 0x00e44b68  # VT_AARENA: words 44/48 as USA's, 44/48 as KOR's; votes 21/21, 21/21
+0x00e655c8 0x00e45074  # VT_AQUEST: words 43/48 as USA's, 42/48 as KOR's; votes 19/19, 19/19
+0x00e6c100 0x00e4bbac  # VT_AGAMESYS: words 40/48 as USA's, 40/48 as KOR's; votes 34/34, 3/33
+0x00e6c138 0x00e4bbe4  # VT_ANEWGAME: words 41/48 as USA's, 41/48 as KOR's; votes 35/35, 4/34
+0x00e6c170 0x00e4bc1c  # VT_AVILLAGE: words 43/48 as USA's, 40/48 as KOR's; votes 33/33, 5/33
+0x00e6c778 0x00e4c1d0  # VT_ACONTINUE: words 21/48 as USA's, 21/48 as KOR's; votes 8/8, 8/8
+0x00ef32b4 0x00ed36a8  # REWARDS_SCREEN: through MH4G KOR: its hand-found address, moved by the KOR -> JPN map
+0x00efce2c 0x00edd1e0  # CARAVAN_QUEST_TABLE: words 48/48 as USA's, 48/48 as KOR's; votes 6/6, 6/6
+0x00efcfca 0x00edd37e  # CARAVAN_QUEST_TABLE_END: words 48/48 as USA's, 48/48 as KOR's; votes 2/2, 2/2
+0x00efcfcc 0x00edd380  # HALL_QUEST_TABLE: words 48/48 as USA's, 48/48 as KOR's; votes 1/1, 1/1
+0x00f51dfc 0x00f324a4  # WEAPON_RECIPES: the table's records, compared index by index: the same places, a few values its own
+0x00f569ac 0x00f372f4  # IG_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f581e4 0x00f38b22  # WEAPON_SHARPNESS: the table's records, compared index by index: the same places, a few values its own
+0x00f61fea 0x00f42b26  # GS_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6354a 0x00f44086  # SNS_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f64b52 0x00f4568e  # HAMMER_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f660fa 0x00f46c36  # LANCE_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f673ba 0x00f47ef6  # GL_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6870a 0x00f49246  # LS_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f69a72 0x00f4a5ae  # SA_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6ab82 0x00f4b6be  # DB_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6bf92 0x00f4cae6  # HH_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6cf9a 0x00f4dad6  # CB_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6d912 0x00f4e44e  # HBG_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6e662 0x00f4f19e  # LBG_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f6f682 0x00f501be  # BOW_UP: the table's records, compared index by index: the same places, a few values its own
+0x00f70850 0x00f5138c  # GS_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f71f60 0x00f52a9c  # SNS_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f73688 0x00f541c4  # HAMMER_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f74db0 0x00f558ec  # LANCE_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f761f0 0x00f56d2c  # LS_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f77738 0x00f58274  # SA_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f789c8 0x00f59504  # GL_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f79e80 0x00f5a9bc  # DB_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f7b3f8 0x00f5bf34  # HH_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f7c550 0x00f5d08c  # IG_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f7d450 0x00f5df8c  # CB_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f7e00c 0x00f5eb48  # HBG_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f7f894 0x00f603d0  # LBG_STATS: the table's records, compared index by index: the same places, a few values its own
+0x00f8157c 0x00f620b8  # BOW_STATS: the table's records, compared index by index: the same places, a few values its own

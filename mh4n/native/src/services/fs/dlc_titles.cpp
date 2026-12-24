@@ -414,7 +414,7 @@ std::string BackUpGameSave(const FsState& state, const std::string& what, std::s
     for (int n = 2; host::Exists(keep); ++n) keep = fmt::format("{}{}-{}-{}/", backups, stamp, what, n);
     const std::string title = fmt::format("{}{:08x}/", keep, low);
     const std::string metadata = SaveDataMetadataPath(sdmc, state.game.program_id);
-    const std::string extdata = fmt::format("{}Nintendo 3DS/{}/{}/extdata/00000000/{:08x}/", sdmc, kSystemId, kSdCardId,
+    const std::string extdata = fmt::format("{}Nintendo 3DS/{}/{}/extdata/00000000/{:08X}/", sdmc, kSystemId, kSdCardId,
                                             (low >> 8) & 0xFFFF);
     bool ok = CopyPart(data, title + "data", &why);
     if (ok && host::Exists(metadata)) ok = CopyPart(metadata, title + "00000001.metadata", &why);

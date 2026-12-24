@@ -383,7 +383,7 @@ public class GameFolderActivity extends Activity {
         String[] lines = {
             es ? "Tu carpeta" : "Your folder",
             es ? "├─ el juego (.3ds o .cci)" : "├─ the game (.3ds or .cci)",
-            es ? "├─ la actualización 1.3.0 (.cia)" : "├─ the 1.3.0 update (.cia)",
+            es ? "├─ su actualización (.cia)" : "├─ its update (.cia)",
             "├─ " + LIBRARY + "  (+ .id)",
             es ? "└─ mods (si quieres)" : "└─ mods (if you like)",
             "     0004000000126300",
@@ -436,11 +436,11 @@ public class GameFolderActivity extends Activity {
         right.setPadding(dp(18), 0, 0, 0);
         right.addView(text(es ? "QUÉ TIENE QUE SER CADA UNO" : "WHAT EACH ONE MUST BE", 13, Look.GOLD, true));
         TextView notes = text(es
-                ? "• El juego y la actualización 1.3.0, de América, descifrados, de tu propia copia. Cualquier nombre.\n"
+                ? "• El juego y su actualización (1.3.0 para MH4U de EE. UU., 1.1.0 para Europa, 4.4.0 para MH4G de Japón; MH4G de Corea no tiene), descifrados, de tu propia copia. Cualquier nombre.\n"
                   + "• " + LIBRARY + ": se crea una sola vez, en este teléfono (Crear en este teléfono) o en una PC con la herramienta de la guía.\n"
                   + "• mods: opcional, por ejemplo el mod de una sola pantalla.\n"
                   + "• Todo junto en la misma carpeta, unos 4 GB. Elige esa carpeta."
-                : "• The game and its 1.3.0 update, USA, decrypted, from your own copy. Any names.\n"
+                : "• The game and its update (1.3.0 for MH4U USA, 1.1.0 for Europe, 4.4.0 for MH4G JPN; MH4G KOR has none), decrypted, from your own copy. Any names.\n"
                   + "• " + LIBRARY + ": made once, on this phone (Build on this phone) or on a PC with the guide's tool.\n"
                   + "• mods: optional, for example the single-screen mod.\n"
                   + "• All in the same folder, about 4 GB. Choose that folder.", 14, Look.TEXT, false);
@@ -573,7 +573,7 @@ public class GameFolderActivity extends Activity {
             if (n.endsWith(".3ds") || n.endsWith(".cci") || n.endsWith(".cxi")) game = true;
             if (n.endsWith(".cia")) update = true;
         }
-        return game && update;
+        return game || update;  // (MH4G KOR has no update: the game alone counts, and verify says what is missing)
     }
 
     @Override
@@ -604,16 +604,19 @@ public class GameFolderActivity extends Activity {
         new Thread(() -> {
             String wrong = null, unusable = null;
             File[] c = contents(picked);
+            // (MH4G KOR runs without an update: its folder needs none, and a .cia found there is not used)
+            final boolean alone = c[0] != null && dump.runsWithoutUpdate(c[0]);
+            if (alone) c[1] = null;
             if (c[0] == null && c[1] == null)
                 wrong = es ? "En " + picked.getName() + " no están el juego ni su actualización. Elige la carpeta que los tiene."
                            : "The game and its update are not in " + picked.getName() + ". Choose the folder that holds them.";
             else if (c[0] == null)
                 wrong = es ? "Falta el juego (.3ds o .cci, descifrado), al lado de la actualización."
                            : "The game (.3ds or .cci, decrypted) is missing, beside the update.";
-            else if (c[1] == null)
-                wrong = es ? "Falta la actualización 1.3.0 (.cia, descifrada), al lado del juego."
-                           : "The 1.3.0 update (.cia, decrypted) is missing, beside the game.";
-            else if ((unusable = dump.unusable(c[0])) != null || (unusable = dump.unusable(c[1])) != null)
+            else if (c[1] == null && !alone)
+                wrong = es ? "Falta la actualización del juego (.cia, descifrada), al lado del juego: 1.3.0 para MH4U de EE. UU., 1.1.0 para Europa, 4.4.0 para MH4G de Japón; MH4G de Corea no tiene."
+                           : "The game's update (.cia, decrypted) is missing, beside the game: 1.3.0 for MH4U USA, 1.1.0 for Europe, 4.4.0 for MH4G JPN; MH4G KOR has none.";
+            else if ((unusable = dump.unusable(c[0])) != null || (c[1] != null && (unusable = dump.unusable(c[1])) != null))
                 wrong = unusable;  // (encrypted or cut short: said before a build of hours, fix1208)
             else if (c[2] == null)
                 wrong = es ? "Falta " + LIBRARY + " en esa carpeta. Créalo en este teléfono (Crear en este teléfono) o en una PC con la herramienta de la guía."
@@ -623,8 +626,8 @@ public class GameFolderActivity extends Activity {
                            : LIBRARY + " is not an Android (arm64) library. Make it again on this phone or with the guide's tool.";
             else
                 wrong = libraryVersionProblem(c[2]);
-            // (the game and its update are there, the library isn't usable: it can be made here)
-            final File buildable = wrong != null && unusable == null && c[0] != null && c[1] != null ? picked : null;
+            // (the game and its update are there, the library isn't usable: it can be made here; MH4G KOR needs no update)
+            final File buildable = wrong != null && unusable == null && c[0] != null && (c[1] != null || alone) ? picked : null;
             if (wrong == null) {
                 try {
                     dump.prepare(c[0], c[1], gameDir());
@@ -835,7 +838,7 @@ public class GameFolderActivity extends Activity {
         File[] kids = d.listFiles(File::isDirectory);
         if (kids == null) return null;
         for (File k : kids)
-            for (String top : new String[] {"data", "eng", "fre", "ger", "ita", "spa", "jpn"})
+            for (String top : new String[] {"data", "eng", "fre", "ger", "ita", "spa", "jpn", "kor"})
                 if (k.getName().equalsIgnoreCase(top)) return d;
         if (depth >= 2) return null;
         Arrays.sort(kids);

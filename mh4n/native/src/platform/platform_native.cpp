@@ -817,6 +817,10 @@ void StartedStep(Runtime& runtime) {
                      "addresses: taken from the port's copy of the {} map (config/shifts):{}", from_map.size(),
                      library->GameVersion(), list);
         }
+        if (const u32 moved = Port::GameOffsetsMoved(); moved != 0) {
+            MH4N_LOG(Info, kLog, "{} of the port's field offsets are the {} game's own (game_addr.h GameOffset)", moved,
+                     library->GameVersion());
+        }
         // (fix1208) one line, not one per address, as the MH3U and MHXX ports' runtimes (their libraries have none of
         // MH4U's: 75 lines a session there); the port's code reads none of those unknown ones (GameAddr::Known)
         if (!missing.empty()) {

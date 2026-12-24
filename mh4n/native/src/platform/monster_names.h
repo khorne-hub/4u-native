@@ -31,8 +31,14 @@ std::string MapName(int language, int stage);
 void Prepare(int language);
 
 // The folder of the game's texts in `language` (its table at 0x0105722c: 1 "eng", 2 "fre", 3 "spa", 4 "ger",
-// 5 "ita"), nullptr for one the game has none in.
+// 5 "ita"; 6 "kor", MH4G KOR's only language; 0 "jpn", MH4G JPN's), nullptr for one no game has texts in.
 const char* Folder(int language);
+
+// The archive of the RomFS those texts are in ("eng/data/core_common.arc") and what its files' names start with
+// ("eng\\"). MH4G JPN has no folder of a language: "data/core_common.arc", and names from "msg\\" or "lyt\\" on, whose
+// texts end in "_jpn" all the same.
+std::string ArcPath(int language);
+std::string Root(int language);
 
 // (tests) the names of `language` read now through the game's RomFS: false, and why, when they could not be.
 bool Read(int language, std::vector<std::string>* names, std::string* why);

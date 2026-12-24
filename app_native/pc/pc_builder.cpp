@@ -1147,7 +1147,8 @@ namespace {
 // A mod folder (a title folder in it, or exefs) with a code patch or a whole code.bin (BuilderActivity.hasCode)
 bool has_code(const std::filesystem::path& dir) {
     std::error_code ec;
-    for (const char* t : {"", "0004000000126300", "0004000E00126300", "0004000e00126300", "0004000000126100", "0004000E00126100"})
+    for (const char* t : {"", "0004000000126300", "0004000E00126300", "0004000e00126300", "0004000000126100", "0004000E00126100",
+                          "000400000011D700", "0004000E0011D700", "0004000000153200"})  // (MH4U USA, Europe; MH4G JPN, KOR)
         for (const char* f : {"exefs/code.ips", "exefs/code.bps", "exefs/code.bin", "code.ips", "code.bps", "code.bin"})
             if (std::filesystem::is_regular_file(dir / t / f, ec)) return true;
     return false;

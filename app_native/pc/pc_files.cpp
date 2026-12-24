@@ -30,6 +30,7 @@
 #include <random>
 #include <set>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -48,7 +49,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-const char* const TITLES[] = {"00126300", "00126100"};  // the USA game's save title, Europe's
+const char* const TITLES[] = {"00126300", "00126100", "0011d700", "00153200"};  // the save titles: USA, Europe, MH4G JPN, MH4G KOR
 const char* const ZEROS = "00000000000000000000000000000000";
 constexpr const char* kTitle = "0004000000126300";
 constexpr const char* kUpdate = "0004000E00126300";
@@ -187,7 +188,14 @@ fs::path DataDir(const fs::path& root, const std::string& t) { return Sdmc(root)
 fs::path MetaFile(const fs::path& root, const std::string& t) {
     return Sdmc(root) / "title" / "00040000" / t / "data" / "00000001.metadata";
 }
-std::string ExtId(const std::string& t) { return t == "00126100" ? "00001261" : "00001263"; }
+std::string ExtId(const std::string& t) {
+    return t == "00126100" ? "00001261" : t == "0011d700" ? "000011D7" : t == "00153200" ? "00001532" : "00001263";
+}
+// The region a save, quest or DLC title is for, as the messages name it (Spanish: "la versión ...")
+std::string RegionOf(const std::string& t, bool es) {
+    return t == "00126100" ? (es ? "europea" : "European") : t == "0011d700" ? (es ? "japonesa" : "Japanese")
+           : t == "00153200" ? (es ? "coreana" : "Korean") : (es ? "de EE. UU." : "USA");
+}
 fs::path ExtDir(const fs::path& root, const std::string& t) { return Sdmc(root) / "extdata" / "00000000" / ExtId(t); }
 
 // The game's program id from the game files' exheader (0: none)
@@ -447,7 +455,8 @@ bool IsTitle(const std::string& n) {
 }
 bool IsOurs(const std::string& n) {
     const std::string l = Lower(n);
-    return l == "0004000000126300" || l == "0004000e00126300" || l == "0004000000126100" || l == "0004000e00126100";
+    return l == "0004000000126300" || l == "0004000e00126300" || l == "0004000000126100" || l == "0004000e00126100" ||
+           l == "000400000011d700" || l == "0004000e0011d700" || l == "0004000000153200";  // (MH4G JPN and its update, MH4G KOR)
 }
 bool IsModRoot(const fs::path& d) {
     for (const char* part : {"romfs", "romfs_ext", "exefs"})
@@ -456,7 +465,7 @@ bool IsModRoot(const fs::path& d) {
         if (IsFile(d / file)) return true;
     return false;
 }
-const char* const ROMFS_TOP[] = {"data", "eng", "fre", "ger", "ita", "spa", "jpn"};
+const char* const ROMFS_TOP[] = {"data", "eng", "fre", "ger", "ita", "spa", "jpn", "kor"};
 fs::path FindGameFolders(const fs::path& d, int depth) {
     for (const char* top : ROMFS_TOP)
         if (!Child(d, top, true).empty()) return d;
@@ -801,6 +810,7 @@ std::string TitleOf(const fs::path& dir) {
         const std::string n = Lower(Name(d));
         if (n == "00126300" || n == "00001263" || n.find("0004000000126300") != std::string::npos || n.rfind("0x01263", 0) == 0) return "00126300";
         if (n == "00126100" || n == "00001261" || n.find("0004000000126100") != std::string::npos || n.rfind("0x01261", 0) == 0) return "00126100";
+        if (n == "00153200" || n == "00001532" || n.find("0004000000153200") != std::string::npos || n.rfind("0x01532", 0) == 0) return "00153200";
         if (n == "0011d700" || n == "000011d7" || n.find("000400000011d700") != std::string::npos || n.rfind("0x011d7", 0) == 0) return "0011d700";
         if (d == d.parent_path()) break;
     }
@@ -817,7 +827,7 @@ std::vector<fs::path> EmulatorSaves(const fs::path& n3ds) {
     std::vector<fs::path> out;
     for (const fs::path& id0 : Kids(n3ds, true))
         for (const fs::path& id1 : Kids(id0, true))
-            for (const char* t : {"00126300", "00126100", "0011d700"})
+            for (const char* t : TITLES)
                 if (const fs::path d = id1 / "title" / "00040000" / t / "data" / "00000001"; Quick(d)) out.push_back(d);
     return out;
 }
@@ -829,13 +839,11 @@ bool InUse(const fs::path& dir) { return Under(dir, User()) || Under(dir, SaveRo
 std::string GameName(const std::string& title, bool es) {
     return title == "00126100" ? (es ? "el europeo" : "the European one")
            : title == "0011d700" ? (es ? "el japonés (Monster Hunter 4G)" : "the Japanese one (Monster Hunter 4G)")
+           : title == "00153200" ? (es ? "el coreano (Monster Hunter 4G)" : "the Korean one (Monster Hunter 4G)")
                                  : (es ? "el de EE. UU." : "the USA one");
 }
 std::string Problem(const Source& s, const std::map<std::string, fs::path>& files, const std::string& game, bool es) {
     if (InUse(s.data)) return es ? "Esa es la partida que el juego usa ahora." : "That is the save the game uses now.";
-    if (s.title == "0011d700")
-        return es ? "Esa partida es del juego japonés (Monster Hunter 4G): MH4U no puede leerla. No se cambió nada."
-                  : "That save is from the Japanese game (Monster Hunter 4G): MH4U can't read it. Nothing was changed.";
     if (!s.title.empty() && s.title != game)
         return es ? "Esa partida es de un juego de otra región (" + GameName(s.title, es) + ") y el tuyo es " + GameName(game, es) +
                         ": una partida solo sirve en un juego de la misma región. No se cambió nada."
@@ -881,6 +889,7 @@ std::string Label(const Source& s, const std::map<std::string, fs::path>& files,
     const std::string region = s.title.empty() || s.title == game ? ""
                                : " · " + std::string(s.title == "00126100"   ? (es ? "juego europeo" : "European game")
                                                      : s.title == "0011d700" ? (es ? "juego japonés" : "Japanese game")
+                                                     : s.title == "00153200" ? (es ? "juego coreano" : "Korean game")
                                                                              : (es ? "juego de EE. UU." : "USA game"));
     return where + region + " · " + std::to_string(users) +
            (es ? (users == 1 ? " personaje" : " personajes") : (users == 1 ? " hunter" : " hunters")) + " · " + When(s.time);
@@ -921,7 +930,7 @@ std::string NothingHere(const fs::path& dir, bool es) {
     std::vector<fs::path> look{dir};
     for (size_t i = 0; i < look.size() && i < 400; i++) {
         const std::string n = Lower(Name(look[i]));
-        if (n == "00001263" || n == "00001261" || n == "000011d7" || IsFile(look[i] / "cardbox") || IsFile(look[i] / "user" / "cardbox"))
+        if (n == "00001263" || n == "00001261" || n == "000011d7" || n == "00001532" || IsFile(look[i] / "cardbox") || IsFile(look[i] / "user" / "cardbox"))
             ext = true;
         for (const fs::path& k : Kids(look[i], true))
             if (!Name(k).empty() && Name(k)[0] != '.' && look.size() < 400) look.push_back(k);
@@ -1431,11 +1440,12 @@ void CheckDlc(Title& t, const std::string& game, bool es) {
         else if (first.empty() && k.state != "missing") first = k.state;
     }
     const std::string low = t.Low();
-    if (low != "00126300" && low != "00126100")
-        t.problem = es ? "El DLC " + t.Id() + " no es de Monster Hunter 4 Ultimate." : "The DLC " + t.Id() + " is not Monster Hunter 4 Ultimate's.";
+    if (low != "00126300" && low != "00126100" && low != "0011d700" && low != "00153200")
+        t.problem = es ? "El DLC " + t.Id() + " no es de Monster Hunter 4 Ultimate ni de Monster Hunter 4G."
+                       : "The DLC " + t.Id() + " is not Monster Hunter 4 Ultimate's or Monster Hunter 4G's.";
     else if (low != game)
-        t.problem = es ? std::string("Ese DLC es de la versión ") + (low == "00126100" ? "europea" : "de EE. UU.") + " y tu juego es de la otra: solo sirve el de la misma región."
-                       : std::string("That DLC is for the ") + (low == "00126100" ? "European" : "USA") + " game and yours is the other one: only the same region's works.";
+        t.problem = es ? "Ese DLC es de la versión " + RegionOf(low, true) + " y tu juego es de otra: solo sirve el de la misma región."
+                       : "That DLC is for the " + RegionOf(low, false) + " game and yours is another one: only the same region's works.";
     else if (t.readable == 0)
         t.problem = (es ? "El DLC " : "The DLC ") + t.Id() + " " + Why(first.empty() ? "missing" : first, es);
     else if (!first.empty())
@@ -1528,6 +1538,8 @@ std::string QuestTitleOf(const fs::path& dir) {
         const std::string n = Lower(Name(d));
         if (n == "00001263" || n.find("0x01263") != std::string::npos) return "00126300";
         if (n == "00001261" || n.find("0x01261") != std::string::npos) return "00126100";
+        if (n == "000011d7" || n.find("0x011d7") != std::string::npos) return "0011d700";
+        if (n == "00001532" || n.find("0x01532") != std::string::npos) return "00153200";
         if (d == d.parent_path()) break;
     }
     return "";
@@ -1550,7 +1562,7 @@ bool FindQuests(const fs::path& dir, int depth, Quests* out) {
         bool any = false;
         for (const fs::path& id0 : Kids(n3ds, true))
             for (const fs::path& id1 : Kids(id0, true))
-                for (const char* ext : {"00001263", "00001261"})
+                for (const char* ext : {"00001263", "00001261", "000011D7", "00001532"})
                     if (Quests q; FindQuests(id1 / "extdata" / "00000000" / ext, 3, &q) && (!any || q.files.size() > best.files.size()))
                         best = q, any = true;
         if (any) {
@@ -1597,8 +1609,8 @@ void ImportExtra(const std::string& picked) {
     }
     if (wrong.empty() && quests) {
         if (!q.title.empty() && q.title != game)
-            wrong = es ? std::string("Esas misiones son de la versión ") + (q.title == "00126100" ? "europea" : "de EE. UU.") + " y tu juego es de la otra: solo sirven las de la misma región."
-                       : std::string("Those quests are for the ") + (q.title == "00126100" ? "European" : "USA") + " game and yours is the other one: only the same region's work.";
+            wrong = es ? "Esas misiones son de la versión " + RegionOf(q.title, true) + " y tu juego es de otra: solo sirven las de la misma región."
+                       : "Those quests are for the " + RegionOf(q.title, false) + " game and yours is another one: only the same region's work.";
         for (const fs::path& f : q.files) {
             if (!wrong.empty()) break;
             const uint64_t n = SizeOf(f);

@@ -58,7 +58,7 @@ GameAddr LOBBY{0x00edbe90};         // cLbMain*: the towns' controller (null in 
 GameAddr VT_CLBMAIN{0x00e6b544};    // its vtable
 GameAddr SAVE{0x00fcf7ec};          // the save object*
 GameAddr GAME_CONTROL{0x00fb6b7c};  // sGameControl*
-GameAddr WEAPON_RECIPES{0x00f51dfc};  // the weapons' create recipes, 565 of 24 bytes
+GameAddr WEAPON_RECIPES{0x00f51dfc};  // the weapons' create recipes, 565 of 24 bytes (MH4G's: RECIPE_COUNT)
 GameAddr WEAPON_SHARPNESS{0x00f581e4};  // the sharpness rows, 119 of 14 bytes
 // each class's stats table and upgrade table, in equipment type order (7 the great sword ... 20 the charge blade)
 GameAddr GS_STATS{0x00f70850}, GS_UP{0x00f61fea};
@@ -101,10 +101,20 @@ const ClassTable kTables[kClasses] = {
     {IG_STATS, 160, IG_UP, 134, 3.1f, false, true},       // 19 insect glaive
     {CB_STATS, 125, CB_UP, 101, 3.6f, false, false},      // 20 charge blade
 };
-constexpr int kRecipes = 565, kSharpnessRows = 119;
+constexpr int kSharpnessRows = 119;
+// (MH4G KOR: the same create recipes but USA's 340th and 411th, a hunting horn's (id 170) and an insect glaive's
+// (id 133), so 563; both lists end with an 0xff record.)
+// (MH4G JPN's collaboration weapons are in USA's and KOR's empty places, with their recipes among the others: 593)
+GameOffset RECIPE_COUNT{565, 563, 593};
 // FNV-1a of every region above (the melee tables with the 4 bytes past their last id, then the upgrades, the create
 // recipes and the sharpness rows): the game's own tables (computed on USA v1.3.0's code.bin, sha1 c9225f87...)
 constexpr std::uint64_t kTablesDigest = 0x85f3097e62b06025ull;
+// (MH4G KOR's, its code.bin sha1 30f8f7...: every table the same at its address but the recipes above, and the great
+// sword's unused id 0, which the flags leave out)
+constexpr std::uint64_t kKorTablesDigest = 0x206bb004867dbd2eull;
+// (MH4G JPN's with its update v4.4.0, its code.bin sha1 f00840...: the same upgrades and sharpness rows but the
+// collaboration weapons')
+constexpr std::uint64_t kJpnTablesDigest = 0x0de951af8943de68ull;
 
 constexpr u32 LOBBY_FACILITY = 0x9788;  // u8: the facility the town runs (4 the Smithy)
 constexpr u8 FACILITY_SMITHY = 4;
@@ -119,7 +129,8 @@ constexpr u32 SMITHY_STATE = 0x00, SMITHY_ROW = 0x10, SMITHY_ROWS = 0x1c, SMITHY
 constexpr int STATE_UPGRADE = 8;
 constexpr u32 SMITHY_SHOWN = 0x234;
 constexpr int kMaxRows = 400;
-constexpr u32 SAVE_DATA = 0x5c, SAVE_WORN = 0x9c;
+GameOffset SAVE_DATA{0x5c, 0x58, 0x58};  // (MH4G's save object: the same data, 4 bytes before)
+GameOffset SAVE_WORN{0x9c, 0x98, 0x98};  // (of the save object: MH4G's 4 bytes before, as its data)
 constexpr u32 BOX_AT = 0x173e, BOX_SLOT = 0x1c, BOX_FLAGS = 0xf220;
 constexpr u32 GAME_CONTROL_LANGUAGE = 0x11;  // u8: the game's language (hunt_aids.cpp)
 constexpr int kBoxEvery = 30;  // in the Smithy: the box read again every this many frames
@@ -205,7 +216,7 @@ std::uint64_t Digest(RCtx* ctx) {
         add(t.stats, t.count * (t.ranged ? 40 : 24) + (t.ranged ? 0 : 4));
         add(t.upgrades, t.upgrade_count * (t.short_upgrades ? 12 : 24));
     }
-    add(WEAPON_RECIPES, kRecipes * 24);
+    add(WEAPON_RECIPES, RECIPE_COUNT * 24);
     add(WEAPON_SHARPNESS, kSharpnessRows * 14);
     return h;
 }
@@ -214,7 +225,7 @@ std::uint64_t Digest(RCtx* ctx) {
 void ReadTables(RCtx* ctx) {
     tables_read = true;
     const std::uint64_t digest = Digest(ctx);
-    if (digest != kTablesDigest) {
+    if (digest != kTablesDigest && digest != kKorTablesDigest && digest != kJpnTablesDigest) {
         Log(fmt::format("weapon tree: the game's weapon tables are not the ones known (digest {:016x}): the Smithy's "
                         "tree is off", digest));
         return;
@@ -279,7 +290,7 @@ void ReadTables(RCtx* ctx) {
             w.create.zenny = price;  // (kept for a create recipe: the recipes below)
         }
     }
-    for (int i = 0; i < kRecipes; ++i) {
+    for (int i = 0; i < static_cast<int>(RECIPE_COUNT); ++i) {
         const u32 r = WEAPON_RECIPES + 24 * i;
         const int type = rd8(ctx, r), id = static_cast<int>(rd16(ctx, r + 2));
         const int c = type - kFirstType;

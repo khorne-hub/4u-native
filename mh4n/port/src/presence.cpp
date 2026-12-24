@@ -41,12 +41,12 @@ GameAddr SENEMY{0x00f32004};          // sEnemy*: 32 monster slots at +0x18
 GameAddr MONSTER_TABLE{0x00f3a020};   // [[[[table] + 4*kind]]]: bit 0 a large monster (0x0068882c)
 GameAddr FRAME_COUNTER{0x010571d4};   // u32: the game's frame counter
 
-constexpr u32 SAVE_CHARACTER = 0x5c;
+GameOffset SAVE_CHARACTER{0x5c, 0x58, 0x58};  // (MH4G's save object: the same data, 4 bytes before)
 constexpr u32 CHAR_NAME = 0x00, CHAR_NAME_UNITS = 12, CHAR_HR = 0x2c, CHAR_WEAPON = 0x40;
 constexpr u32 GAME_CONTROL_MODE = 0x2b;   // u8: 1 a quest
 constexpr u32 GAME_CONTROL_AREA = 0xc90;  // u32: the hunter's area of the map
 constexpr u32 GAME_CONTROL_LANGUAGE = 0x11;
-constexpr u32 HOLDER_QUEST_ID = 0xad50;   // u32: the quest's number (0x006b3c84)
+GameOffset HOLDER_QUEST_ID{0xad50, 0xad50, 0xad4c};  // u32: the quest's number (0x006b3c84)
 constexpr u32 SPLAYER_UNITS = 0xa98;
 constexpr u32 ENEMY_SLOTS = 0x18, ENEMY_SLOT_COUNT = 32;
 constexpr u32 EM_INFO = 0xe28, INFO_KIND = 0x1c0, INFO_STATE = 0x1ca;

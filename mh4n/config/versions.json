@@ -73,9 +73,51 @@
     },
     {
       "key": "jpn_mh4g",
-      "name": "MH4G JPN (Monster Hunter 4G, program 000400000011D700; no addresses yet: its code differs from MH4U's, and config/shifts needs a map made from its dump and the USA v1.3.0 one)",
+      "name": "MH4G JPN + update v4.4.0 (Monster Hunter 4G, game \"ver 1.2\", program 000400000011D700, CTR-P-BFGJ; its code is the update's; addresses through config/shifts/jpn_mh4g.txt, made with --max-delta 0x100000)",
       "program_id": "000400000011D700",
+      "update_title_id": "0004000E0011D700",
+      "title_version": 4160,
+      "exheader_sci_sha1": "62159ad8ad2257886e7c537a5a70af2efa71592a",
+      "code_sha1": "f00840e97a70165e5abd7171b3db5e050314778f",
+      "code_size": "0xF63000",
+      "segments": {
+        "text": [
+          "0x00100000",
+          "0x00CCDCD4"
+        ],
+        "rodata": [
+          "0x00DCE000",
+          "0x000D1250"
+        ],
+        "data": [
+          "0x00EA0000",
+          "0x001C244C"
+        ],
+        "bss": [
+          "0x0106244C",
+          "0x0009A06C"
+        ]
+      },
+      "shifts": "config/shifts/jpn_mh4g.txt",
+      "entries": "config/shifts/jpn_mh4g_entries.txt",
       "region": "JPN"
+    },
+    {
+      "key": "kor_4g",
+      "name": "MH4G KOR (Monster Hunter 4G Korean, base game 0004000000153200, CTR-P-BFGK; no update: its code is the base game's; addresses through config/shifts/kor_4g.txt, made with --max-delta 0x100000)",
+      "program_id": "0004000000153200",
+      "exheader_sci_sha1": "642a6a9dde5071d47e25216cd81a6ba32269d50f",
+      "code_sha1": "b1ea23e6b2a7c1bb5b26fe1f7d42eff187490260",
+      "code_size": "0xF47000",
+      "segments": {
+        "text": ["0x00100000", "0x00CD0D4C"],
+        "rodata": ["0x00DD1000", "0x000B32B8"],
+        "data": ["0x00E85000", "0x001C17E8"],
+        "bss": ["0x010467E8", "0x0007EAE4"]
+      },
+      "shifts": "config/shifts/kor_4g.txt",
+      "entries": "config/shifts/kor_4g_entries.txt",
+      "region": "KOR"
     }
   ]
 }

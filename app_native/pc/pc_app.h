@@ -41,6 +41,9 @@ constexpr const char* kPcLibraryId = "mh4u_code_native.id";
 struct PcGameFolder {
     std::string folder;              // UTF-8, as chosen
     std::string base, update;        // the game and its update ("" when missing)
+    bool no_update = false;          // the game runs without one (MH4G KOR): `update` stays ""
+    // what the code library is made from: the update, or the game itself when it runs without one ("": something is missing)
+    const std::string& code_file() const { return no_update ? base : update; }
     std::string library;             // mh4u_code_native.dll ("" when missing)
     std::string library_id;          // its id (the one inside it, else the .id file's; "" none)
     std::string problem;             // what keeps it from being played, in the player's language ("" none)

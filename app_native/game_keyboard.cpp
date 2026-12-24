@@ -12,6 +12,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "settings_panel.h"
+#include "locale_cjk.h"
 #include "ui.h"
 
 namespace kb = Port::Keyboard;
@@ -59,7 +60,10 @@ std::string to8(const std::u16string& s) {
     return out;
 }
 
-const char* say(const char* en, const char* es) { return settings_spanish() ? es : en; }
+const char* say(const char* en, const char* es) {
+    if (const char* own = cjk_of(en)) return own;  // (its Korean or Japanese: locale_cjk.h)
+    return settings_spanish() ? es : en;
+}
 
 // ---- the session: one per keyboard the game opens
 struct Session {

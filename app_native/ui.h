@@ -64,6 +64,10 @@ struct UiGameState {
 };
 
 void ui_init(SDL_Window* window, SDL_Renderer* renderer, const std::string& data_dir);
+// The interface's font has Hangul, or kana and kanji (a Korean and a Japanese font of the system merged into it, ui_init):
+// the menu can be in Korean, or in Japanese (locale_cjk.h). False where no such font was found, and there it isn't offered.
+bool ui_hangul();
+bool ui_japanese();
 // Every SDL event goes here first: true when the interface took it (a finger on a control, the settings). A finger
 // that lands on the touch screen's corner while it shows is never taken: it is the game's.
 bool ui_event(const SDL_Event& e, const UiScreens& screens);

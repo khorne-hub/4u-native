@@ -234,31 +234,43 @@ bool PrepareGameFolder(const std::string& base, const std::string& update, const
     std::string e;
     auto base_file = PositionedFile::Open(base, &e);
     if (!base_file) return fail(e);
-    auto update_file = PositionedFile::Open(update, &e);
-    if (!update_file) return fail(e);
     Ncch game, patch;
     if (!FindNcch(*base_file, &game, &e)) return fail("the game: " + e);
-    if (!FindNcch(*update_file, &patch, &e)) return fail("the update: " + e);
     if (!game.no_crypto) return fail("the game is encrypted: it has to be a decrypted copy of your own");
-    if (!patch.no_crypto) return fail("the update is encrypted: it has to be a decrypted copy of your own");
-    const u64 game_id = game.program_id, update_id = patch.program_id;
-    if ((game_id >> 32) != 0x00040000 || ((game_id & 0xFFFFFFFF) != 0x00126300 && (game_id & 0xFFFFFFFF) != 0x00126100)) {
+    const u64 game_id = game.program_id;
+    if ((game_id >> 32) != 0x00040000 || !IsKnownGame(game_id & 0xFFFFFFFF)) {
         return fail(fmt::format("the game is not Monster Hunter 4 Ultimate (title {:016X})", game_id));
     }
-    if ((update_id >> 32) != 0x0004000E) {
-        return fail(fmt::format("the second file is not an update (title {:016X}): it has to be the update's .cia", update_id));
+    // MH4G KOR has no update: its own code, exheader and icon are the base game's (the update's for the others)
+    const bool no_update = update.empty();
+    if (no_update && !RunsWithoutUpdate(game_id & 0xFFFFFFFF)) {
+        return fail("the update is missing: it has to be the update's .cia, beside the game");
     }
-    if ((update_id & 0xFFFFFFFF) != (game_id & 0xFFFFFFFF)) {
-        return fail("the update is not this game's: the game and its update have to be of the same region");
+    std::shared_ptr<PositionedFile> update_file;
+    if (!no_update) {
+        update_file = PositionedFile::Open(update, &e);
+        if (!update_file) return fail(e);
+        if (!FindNcch(*update_file, &patch, &e)) return fail("the update: " + e);
+        if (!patch.no_crypto) return fail("the update is encrypted: it has to be a decrypted copy of your own");
+        const u64 update_id = patch.program_id;
+        if ((update_id >> 32) != 0x0004000E) {
+            return fail(fmt::format("the second file is not an update (title {:016X}): it has to be the update's .cia", update_id));
+        }
+        if ((update_id & 0xFFFFFFFF) != (game_id & 0xFFFFFFFF)) {
+            return fail("the update is not this game's: the game and its update have to be of the same region");
+        }
     }
-    if (patch.exheader_size == 0) return fail("the update has no exheader");
+    const PositionedFile& code_file = no_update ? *base_file : *update_file;
+    const Ncch& code_ncch = no_update ? game : patch;
+    const char* code_from = no_update ? "the game: " : "the update: ";
+    if (code_ncch.exheader_size == 0) return fail(std::string(code_from) + "no exheader");
     std::vector<u8> exheader, code, icon;
-    if (!Read(*update_file, patch.base + 0x200, kExheaderFullSize, &exheader, &e)) return fail("the update: " + e);
-    if (!ReadExeFsFile(*update_file, patch, ".code", &code, &e)) return fail("the update: " + e);
+    if (!Read(code_file, code_ncch.base + 0x200, kExheaderFullSize, &exheader, &e)) return fail(code_from + e);
+    if (!ReadExeFsFile(code_file, code_ncch, ".code", &code, &e)) return fail(code_from + e);
     if (exheader[0x0D] & 1) {
-        if (!BlzDecompress(code, &e)) return fail("the update: " + e);
+        if (!BlzDecompress(code, &e)) return fail(code_from + e);
     }
-    const bool has_icon = ReadExeFsFile(*update_file, patch, "icon", &icon, &e);
+    const bool has_icon = ReadExeFsFile(code_file, code_ncch, "icon", &icon, &e);
 
     std::error_code ec;
     std::filesystem::create_directories(folder, ec);
@@ -274,9 +286,16 @@ bool PrepareGameFolder(const std::string& base, const std::string& update, const
     std::filesystem::remove(folder + "/update_romfs.bin", ec);
     {
         std::ofstream s(folder + "/source.txt", std::ios::trunc);
-        s << "base=" << base << "\nupdate=" << update << "\n";
+        s << "base=" << base << "\n";
+        if (!no_update) s << "update=" << update << "\n";
     }
-    {
+    if (no_update) {
+        std::ofstream i(folder + "/info.txt", std::ios::trunc);
+        i << fmt::format("base game     : program {:016X}\nupdate        : none (the game's own code)\nicon source   : {}\n"
+                         "input base  : {}, 0x{:X} bytes\n",
+                         game_id, has_icon ? "game" : "none", base, base_file->Size());
+    } else {
+        const u64 update_id = patch.program_id;
         std::ofstream i(folder + "/info.txt", std::ios::trunc);
         i << fmt::format("base game     : program {:016X}\nupdate        : title {:016X}, title version {} "
                          "(v{}.{}.{})\nicon source   : {}\ninput base  : {}, 0x{:X} bytes\ninput update: {}, 0x{:X} bytes\n",

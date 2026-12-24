@@ -378,8 +378,8 @@ struct Report {
 };
 
 // The advice every port shares (VERIFY_SPEC.md)
-const char* const NEED_EN = "the game and its 1.3.0 update, USA, decrypted, from your own copy.";
-const char* const NEED_ES = "el juego y su actualización 1.3.0, de América, descifrados, de tu propia copia.";
+const char* const NEED_EN = "the game and its update (1.3.0 for MH4U USA, 1.1.0 for Europe, 4.4.0 for MH4G JPN; MH4G KOR has none), decrypted, from your own copy.";
+const char* const NEED_ES = "el juego y su actualización (1.3.0 para MH4U de EE. UU., 1.1.0 para Europa, 4.4.0 para MH4G de Japón; MH4G de Corea no tiene), descifrados, de tu propia copia.";
 void todo_copy_again(Report& r) {
     r.todo(F("Make your copy again from your own game, as the README's steps say: %s", NEED_EN),
            F("Vuelve a hacer tu copia desde tu propio juego, como dicen los pasos del README: %s", NEED_ES));
@@ -403,7 +403,7 @@ void todo_library(Report& r) {
 }
 
 // ---------------------------------------------------------------- the versions (mh4n config/versions.json)
-constexpr uint32_t USA = 0x00126300, EUR = 0x00126100, MH4G = 0x0011D700;
+constexpr uint32_t USA = 0x00126300, EUR = 0x00126100, MH4G = 0x0011D700, KOR = 0x00153200;  // (MH4G Japan's, MH4G Korea's)
 struct Version {
     const char* key;
     uint32_t title;     // the low word of the program id
@@ -418,6 +418,9 @@ const Version VERSIONS[] = {
     {"eur_v110", EUR, true, 1040, "0a927cb1a59d90c8c806fed091b3755cd518b3f8", true, "the European 1.1.0 update", "la actualización 1.1.0 de Europa"},
     {"usa_v010", USA, false, 16, "6fac6b17f64e453a1c70b5727787fd1618119917", false, "USA", "América"},
     {"eur_v100", EUR, false, 0, "af19fba3a7e5150b55edfd2e2675dc24bfcabc06", false, "Europe", "Europa"},
+    {"jpn_mh4g", MH4G, true, 4160, "f00840e97a70165e5abd7171b3db5e050314778f", true, "the Japanese MH4G 4.4.0 update", "la actualización 4.4.0 de MH4G de Japón"},
+    {"jpn_v110", MH4G, false, 1040, "9730afa14c1ebeb70d3321241d2f59454dc25eda", false, "MH4G, Japan", "MH4G, Japón"},
+    {"kor_4g", KOR, false, 0, "b1ea23e6b2a7c1bb5b26fe1f7d42eff187490260", true, "MH4G, Korea", "MH4G, Corea"},  // (no update: its own code runs)
 };
 const Version* by_sha1(const std::string& sha1) {
     for (const Version& v : VERSIONS)
@@ -436,8 +439,8 @@ const Known KNOWN[] = {
     {0x0004000E00126300ull, "12441523058b231b6dcd7d79945966f8f11df068319bf8b836ce31163d32cb06",
      "64e2aa727fda340e50e075f65e02bc378f2e3ef20b31fed1459bc6a3d3ba4f02"},
 };
-const char* region_en(uint32_t t) { return t == USA ? "USA" : t == EUR ? "Europe" : t == MH4G ? "Japan" : "?"; }
-const char* region_es(uint32_t t) { return t == USA ? "América" : t == EUR ? "Europa" : t == MH4G ? "Japón" : "?"; }
+const char* region_en(uint32_t t) { return t == USA ? "USA" : t == EUR ? "Europe" : t == MH4G ? "Japan" : t == KOR ? "Korea" : "?"; }
+const char* region_es(uint32_t t) { return t == USA ? "América" : t == EUR ? "Europa" : t == MH4G ? "Japón" : t == KOR ? "Corea" : "?"; }
 std::string version_text(int v) { return F("%d.%d.%d", v >> 10, (v >> 4) & 0x3F, v & 0xF); }
 
 // ---------------------------------------------------------------- the containers
@@ -960,7 +963,7 @@ void run() {
                     Ncch n2;
                     if (!f.open(p) || !find_ncch(f, n2)) continue;
                     uint32_t t = (uint32_t)n2.program, hi = (uint32_t)(n2.program >> 32);
-                    if (t != USA && t != EUR && t != MH4G) continue;
+                    if (t != USA && t != EUR && t != MH4G && t != KOR) continue;
                     if (hi == 0x00040000) games.push_back(p);
                     if (hi == 0x0004000E) updates.push_back(p);
                 }
@@ -1006,9 +1009,16 @@ void run() {
                   "Falta el juego (.3ds o .cci, descifrado) en la carpeta del juego.");
         todo_copy_again(r);
     }
-    if (update_path.empty() && !folder.empty() && is_dir(folder)) {
-        r.problem("The 1.3.0 update (.cia, decrypted) is missing from the game folder: the port runs the game with it applied.",
-                  "Falta la actualización 1.3.0 (.cia, descifrada) en la carpeta del juego: el port corre el juego con ella aplicada.");
+    bool alone = false;  // (MH4G KOR: a game without an update, its own code is the one that runs)
+    if (!game_path.empty()) {
+        File f;
+        Ncch n;
+        alone = f.open(game_path) && find_ncch(f, n) && (uint32_t)n.program == KOR;
+    }
+    if (alone) update_path.clear();
+    if (update_path.empty() && !alone && !folder.empty() && is_dir(folder)) {
+        r.problem("The game's update (.cia, decrypted) is missing from the game folder: the port runs the game with it applied.",
+                  "Falta la actualización del juego (.cia, descifrada) en la carpeta del juego: el port corre el juego con ella aplicada.");
         todo_copy_again(r);
     }
     if (games.size() > 1 || updates.size() > 1) {
@@ -1017,10 +1027,14 @@ void run() {
             if (g != game_path) extra.push_back(base_name(g));
         for (const auto& u : updates)
             if (u != update_path) extra.push_back(base_name(u));
-        r.info(F("The game folder holds more than one game or update: %s and %s are the ones used.", base_name(game_path).c_str(),
-                 base_name(update_path).c_str()),
-               F("La carpeta del juego tiene más de un juego o actualización: se usan %s y %s.", base_name(game_path).c_str(),
-                 base_name(update_path).c_str()));
+        if (alone)
+            r.info(F("The game folder holds more than one game or update: %s is the one used.", base_name(game_path).c_str()),
+                   F("La carpeta del juego tiene más de un juego o actualización: se usa %s.", base_name(game_path).c_str()));
+        else
+            r.info(F("The game folder holds more than one game or update: %s and %s are the ones used.", base_name(game_path).c_str(),
+                     base_name(update_path).c_str()),
+                   F("La carpeta del juego tiene más de un juego o actualización: se usan %s y %s.", base_name(game_path).c_str(),
+                     base_name(update_path).c_str()));
         r.files(extra);
     }
     Part parts[2];
@@ -1036,16 +1050,13 @@ void run() {
     const Version* gv = game_ok ? by_sha1(game.code_sha1) : nullptr;
     bool modified_code = false;
     std::string game_en, game_es, upd_en, upd_es;  // (their OK lines: after the reading, which says whether they are whole)
-    if ((game_ok && gt == MH4G) || (upd_ok && ut == MH4G)) {
-        r.problem("This is Monster Hunter 4G (Japan). The port doesn't run it yet: its code differs from MH4U's and the tools don't have its addresses yet. Use MH4U (America or Europe) with its update.",
-                  "Esto es Monster Hunter 4G (Japón). El port todavía no lo corre: su código es distinto del de MH4U y las herramientas aún no tienen sus direcciones. Usa MH4U (América o Europa) con su actualización.");
-    } else if (game_ok && upd_ok && gt != ut) {
+    if (game_ok && upd_ok && gt != ut) {
         r.problem(F("The update is not this game's: the game is %s's and the update %s's. They have to be of the same region.", region_en(gt), region_en(ut)),
                   F("La actualización no es de este juego: el juego es de %s y la actualización de %s. Tienen que ser de la misma región.",
                     region_es(gt), region_es(ut)));
         todo_copy_again(r);
     }
-    if (upd_ok && ut != MH4G) {
+    if (upd_ok) {
         const int tv = upd.n.cia ? upd.n.cia_version : -1;
         if (uv && uv->update && uv->runs) {
             upd_en = F("%s: %s, the version the port runs", upd.name.c_str(), uv->en);
@@ -1053,8 +1064,11 @@ void run() {
             if (uv->title == EUR)
                 r.info("The European game runs through its own address map: it was tested less than the American one.",
                        "El juego europeo corre con su propio mapa de direcciones: se probó menos que el americano.");
-        } else if (tv >= 0 && ((ut == USA && tv != 1072) || (ut == EUR && tv != 1040))) {
-            const char* want = ut == USA ? "1.3.0" : "1.1.0";
+            if (uv->title == MH4G)
+                r.info("The Japanese MH4G runs through its own address map: it was tested less than the American MH4U.",
+                       "El MH4G japonés corre con su propio mapa de direcciones: se probó menos que el MH4U americano.");
+        } else if (tv >= 0 && ((ut == USA && tv != 1072) || (ut == EUR && tv != 1040) || (ut == MH4G && tv != 4160))) {
+            const char* want = ut == USA ? "1.3.0" : ut == EUR ? "1.1.0" : "4.4.0";
             r.problem(F("%s is the update %s, not %s: the port runs %s %s.", upd.name.c_str(), version_text(tv).c_str(), want, region_en(ut), want),
                       F("%s es la actualización %s, no la %s: el port corre %s %s.", upd.name.c_str(), version_text(tv).c_str(), want,
                         region_es(ut), want));
@@ -1068,13 +1082,19 @@ void run() {
             todo_copy_again(r);
         }
     }
-    if (game_ok && gt != MH4G) {
-        if (gt != USA && gt != EUR) {
-            r.problem(F("%s is not Monster Hunter 4 Ultimate.", game.name.c_str()), F("%s no es Monster Hunter 4 Ultimate.", game.name.c_str()));
+    if (game_ok) {
+        if (gt != USA && gt != EUR && gt != MH4G && gt != KOR) {
+            r.problem(F("%s is not Monster Hunter 4 Ultimate or Monster Hunter 4G.", game.name.c_str()),
+                      F("%s no es Monster Hunter 4 Ultimate ni Monster Hunter 4G.", game.name.c_str()));
             todo_copy_again(r);
         } else if (gv && !gv->update) {
             game_en = F("%s: the game (%s)", game.name.c_str(), gv->en);
             game_es = F("%s: el juego (%s)", game.name.c_str(), gv->es);
+        } else if (alone && !game.code_sha1.empty()) {
+            modified_code = true;
+            r.problem(F("%s: its code is not the original game's (SHA-1 %s): a changed copy.", game.name.c_str(), game.code_sha1.substr(0, 12).c_str()),
+                      F("%s: su código no es el del juego original (SHA-1 %s): una copia cambiada.", game.name.c_str(), game.code_sha1.substr(0, 12).c_str()));
+            todo_copy_again(r);
         } else if (!game.code_sha1.empty()) {
             // (its own code isn't the one that runs, the update's is; but a base whose code was changed was changed elsewhere too)
             r.info(F("%s: its own code is not the original base game's (the update's code is the one that runs).", game.name.c_str()),
@@ -1082,7 +1102,8 @@ void run() {
         }
     }
     // ---- the app's own copy of the update's code (Dump.prepare: files/game), made when the folder was chosen
-    if (!P.game.empty() && upd_ok && !upd.code.empty()) {
+    const Part& runs = alone ? game : upd;  // (the file whose code the game runs)
+    if (!P.game.empty() && (alone ? game_ok : upd_ok) && !runs.code.empty()) {
         std::vector<uint8_t> have;
         if (FILE* f = fopen((P.game + "/code.bin").c_str(), "rb")) {
             uint8_t b[1 << 16];
@@ -1090,9 +1111,13 @@ void run() {
             while ((n = fread(b, 1, sizeof b, f)) > 0) have.insert(have.end(), b, b + n);
             fclose(f);
         }
-        if (have != upd.code) {
-            r.problem("The game runs another copy of the update's code than the one in your game folder: the folder changed since it was chosen.",
-                      "El juego usa otra copia del código de la actualización que la de tu carpeta del juego: la carpeta cambió desde que se eligió.");
+        if (have != runs.code) {
+            if (alone)
+                r.problem("The game runs another copy of its code than the one in your game folder: the folder changed since it was chosen.",
+                          "El juego usa otra copia de su código que la de tu carpeta del juego: la carpeta cambió desde que se eligió.");
+            else
+                r.problem("The game runs another copy of the update's code than the one in your game folder: the folder changed since it was chosen.",
+                          "El juego usa otra copia del código de la actualización que la de tu carpeta del juego: la carpeta cambió desde que se eligió.");
             todo_choose_again(r);
         }
     }
@@ -1157,9 +1182,9 @@ void run() {
     }
     // ---- the save and its extra data (SaveFolder.java's layout)
     {
-        const uint32_t t = game_ok && gt == EUR ? EUR : USA;
+        const uint32_t t = game_ok && (gt == EUR || gt == MH4G || gt == KOR) ? gt : USA;
         const std::string sdmc = P.saves + "/sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000";
-        const std::string data = sdmc + F("/title/00040000/%08x/data/00000001", t), ext = sdmc + F("/extdata/00000000/%08x", t >> 8);
+        const std::string data = sdmc + F("/title/00040000/%08x/data/00000001", t), ext = sdmc + F("/extdata/00000000/%08X", t >> 8);
         bool save = exists(data + "/system"), extra = false;
         if (DIR* d = opendir(ext.c_str())) {
             while (dirent* e = readdir(d))
@@ -1222,8 +1247,8 @@ void run() {
             what_en = mods_names(rebuilt) + " was rebuilt and differs from the original game",
             what_es = mods_names(rebuilt) + " se rearmó y no es igual al juego original";
         if (modified_code)
-            what_en += std::string(what_en.empty() ? "" : "; ") + "the update's code was changed",
-            what_es += std::string(what_es.empty() ? "" : "; ") + "el código de la actualización fue cambiado";
+            what_en += std::string(what_en.empty() ? "" : "; ") + (alone ? "the game's code was changed" : "the update's code was changed"),
+            what_es += std::string(what_es.empty() ? "" : "; ") + (alone ? "el código del juego fue cambiado" : "el código de la actualización fue cambiado");
         r.problem(F("This copy looks modified (a repack from a download site?): %s. The port needs a copy made from your own game, untouched.", what_en.c_str()),
                   F("Esta copia parece modificada (¿un repack de una página de descargas?): %s. El port necesita una copia hecha de tu propio juego, sin tocar.",
                     what_es.c_str()));

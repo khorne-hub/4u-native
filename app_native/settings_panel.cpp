@@ -84,6 +84,7 @@
 #include "pc_input.h"  // (the PC's list of the controls: pc/pc_input.cpp)
 #endif
 #include "settings_locale.h"
+#include "locale_cjk.h"  // (the menu in Korean and Japanese)
 #include "shared_screens.h"
 #include "touch.h"
 #include "ui.h"
@@ -151,7 +152,7 @@ std::function<void()> g_online_then;  // (what waits for it)
 const char* const THANKS_BODY = "To everyone who created this game, and to everyone who kept it alive over the years: thank you. This work is a love letter to the Monster Hunter series, with my deepest respect to the people who develop it.";
 enum { THEME_HUNTER, THEME_GOLD, THEME_BLUE };
 const char* const THEME_KEYS[] = {"hunter", "gold", "blue"};
-const char* const LANGUAGE_KEYS[] = {"auto", "en", "es"};
+const char* const LANGUAGE_KEYS[] = {"auto", "en", "es", "ko", "ja"};  // ("ko" and "ja": locale_cjk.h)
 #ifdef __ANDROID__
 // (1.0.2: "second", the touch screen on a second display of the device, second_screen.h; offered only while there is one)
 const char* const LAYOUT_KEYS[] = {"overlay", "stacked", "side", "second"};
@@ -606,24 +607,55 @@ bool phone_spanish() {
 }
 bool spanish_for(int language) { return language == 2 || (language == 0 && phone_spanish()); }
 bool spanish() { return spanish_for(s.draft.language); }
+// Korean and Japanese (locale_cjk.h): the fourth and fifth languages, or Auto on a system in one of them; only where the
+// interface's font has their letters (ui_hangul, ui_japanese). settings_panel() tells locale_cjk every frame, and every
+// text asks it (cjk_of) before the English and Spanish ones: a text without a translation stays in English.
+Cjk phone_cjk() {
+    static const Cjk known = [] {
+        int n = 0;
+        SDL_Locale** loc = SDL_GetPreferredLocales(&n);
+        const char* first = loc && n > 0 ? loc[0]->language : nullptr;
+        const Cjk is = !first ? Cjk::Off : !SDL_strncasecmp(first, "ko", 2) ? Cjk::Korean
+                       : !SDL_strncasecmp(first, "ja", 2) ? Cjk::Japanese : Cjk::Off;
+        SDL_free(loc);
+        return is;
+    }();
+    return known;
+}
+Cjk cjk_for(int language) {
+    const Cjk want = language == 3 ? Cjk::Korean : language == 4 ? Cjk::Japanese : language == 0 ? phone_cjk() : Cjk::Off;
+    return (want == Cjk::Korean && ui_hangul()) || (want == Cjk::Japanese && ui_japanese()) ? want : Cjk::Off;
+}
 std::string help_of(const char* key);  // (an explanation by its key: HELP, below)
 struct Row;
 std::string help_text(const Row& r);  // (a row's: its own, or HELP's by its key)
 #ifndef __ANDROID__
 // (the PC: the words of a PC - a click, the PC, its network: pc_words, pc/pc_input.cpp)
-const char* tr(const char* text) { return pc_words(settings_text(spanish() ? 1 : 0, text)); }
+const char* tr(const char* text) {
+    if (const char* own = cjk_of(text)) return own;
+    return pc_words(settings_text(spanish() ? 1 : 0, text));
+}
 #else
-const char* tr(const char* text) { return settings_text(spanish() ? 1 : 0, text); }
+const char* tr(const char* text) {
+    if (const char* own = cjk_of(text)) return own;
+    return settings_text(spanish() ? 1 : 0, text);
+}
 #endif
 // (a row's own words in English and Spanish, kept beside the row: the 1.0 options' texts live with their rows, so each one
 // moves as a whole when the menu is arranged again)
 #ifndef __ANDROID__
-const char* en_es(const char* en, const char* es) { return pc_words(spanish() ? es : en); }
+const char* en_es(const char* en, const char* es) {
+    if (const char* own = cjk_of(en)) return own;
+    return pc_words(spanish() ? es : en);
+}
 #else
-const char* en_es(const char* en, const char* es) { return spanish() ? es : en; }
+const char* en_es(const char* en, const char* es) {
+    if (const char* own = cjk_of(en)) return own;
+    return spanish() ? es : en;
+}
 #endif
 std::string fmt(const char* text, ...) {
-    char buffer[512];
+    char buffer[1536];  // (512 upstream; a Korean or Japanese text takes more bytes)
     va_list args;
     va_start(args, text);
     vsnprintf(buffer, sizeof buffer, tr(text), args);
@@ -685,6 +717,41 @@ void diamond(ImDrawList* dl, ImVec2 c, float d, ImU32 col) {
     dl->AddConvexPolyFilled(q, 4, col);
 }
 // Text with a dark shadow under it (readable on the gold of the picked row, as the game's)
+// A Japanese text broken into lines of `width` (its line ends in it), any other as it is. Dear ImGui wraps at spaces and
+// after punctuation, which Japanese has few of: a line ended at each comma, half empty. Here a line may end between any two
+// characters where one is Japanese, but no line starts with a closing mark, a small kana or the long vowel's bar, or ends
+// with an opening mark (kinsoku), and a word in Latin letters stays whole.
+std::string ja_lines(ImFont* font, float size, float width, const std::string& text) {
+    if (cjk_for(s.draft.language) != Cjk::Japanese || width < size * 2) return text;
+    static const std::u32string NO_START = U"、。，．・：；？！）」』】〕〉》ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ々〜～…,.:;!?)]}%";
+    static const std::u32string NO_END = U"（「『【〔〈《([{";
+    auto japanese = [](char32_t c) { return c >= 0x2E80; };
+    ImFontBaked* baked = font->GetFontBaked(size);
+    const float scale = size / baked->Size, room = width - 1.0f;
+    std::string out;
+    out.reserve(text.size() + 16);
+    size_t may = 0;            // where in `out` this line may end (0: nowhere yet)
+    float line = 0, after = 0;  // this line's width, and what of it comes after `may`
+    char32_t before = 0;
+    for (const char *p = text.c_str(), *end = p + text.size(); p < end;) {
+        unsigned int c = 0;
+        const int n = std::max(1, ImTextCharFromUtf8(&c, p, end));
+        if (c == '\n') {
+            out += '\n', may = 0, line = after = 0, before = 0, ++p;
+            continue;
+        }
+        if (before && (before == ' ' || japanese(before) || japanese(c)) && c != ' ' &&
+            NO_START.find(static_cast<char32_t>(c)) == std::u32string::npos && NO_END.find(before) == std::u32string::npos)
+            may = out.size(), after = 0;
+        const float w = baked->GetCharAdvance(static_cast<ImWchar>(c)) * scale;
+        if (line + w > room && may && c != ' ') {
+            out.insert(may, 1, '\n');
+            line = after, may = 0;
+        }
+        out.append(p, n), line += w, after += w, before = c, p += n;
+    }
+    return out;
+}
 void shadow_text(ImDrawList* dl, ImFont* font, float size, ImVec2 p, ImU32 col, const char* text, float wrap = 0) {
     float o = std::max(1.f, size * .06f);
     dl->AddText(font, size, ImVec2(p.x + o, p.y + o), fade(IM_COL32(0, 0, 0, 170), ((col >> 24) & 0xff) / 255.f), text,
@@ -1029,6 +1096,8 @@ Draft load() {
     d.button_icons = std::max(0, index_of(ICON_KEYS, app_setting("Controls", "ButtonIcons", "auto")));
 #endif
     d.language = std::max(0, index_of(LANGUAGE_KEYS, app_setting("Interface", "Language", "auto")));
+    // (Korean or Japanese with no font that has its letters: not offered)
+    if ((d.language == 3 && !ui_hangul()) || (d.language == 4 && !ui_japanese())) d.language = 0;
     d.theme = std::max(0, index_of(THEME_KEYS, app_setting("Interface", "Theme", "hunter")));
     d.menu_scale = std::clamp(app_setting_int("Interface", "Scale", 100), 50, 200);
     d.pause_background = app_setting_bool("Interface", "PauseInBackground", true);
@@ -1214,8 +1283,8 @@ bool save() {
     if (d.single_screen != o.single_screen) {
         ui_set_bottom_default(!is_on(d.single_screen));
         bool code_mod = false;  // (onescreen_code_mod's: a code mod on keeps them on the top screen, the row can't change)
-        for (const auto& m : g_mod_info) code_mod |= m.on && m.code;
-        if (!code_mod) ui_set_one_screen(is_on(d.single_screen) && content_title() == kContentTitle);
+        for (const auto& m : g_mod_info) code_mod |= m.on && m.code && !m.keeps_screens;
+        if (!code_mod) ui_set_one_screen(is_on(d.single_screen) && content_one_screen(content_title()));
     }
     // the app's
     static const char* const LOW_END_KEYS[] = {"off", "on", "toaster", "brick"};
@@ -1806,9 +1875,15 @@ void restart_app() {
 // ---------------------------------------------------------------- the Multiplayer tab
 const ImU32 NET_GREEN = pal::ONLINE;
 #ifndef __ANDROID__
-const char* say(const char* en, const char* es) { return pc_words(spanish() ? es : en); }
+const char* say(const char* en, const char* es) {
+    if (const char* own = cjk_of(en)) return own;
+    return pc_words(spanish() ? es : en);
+}
 #else
-const char* say(const char* en, const char* es) { return spanish() ? es : en; }
+const char* say(const char* en, const char* es) {
+    if (const char* own = cjk_of(en)) return own;
+    return spanish() ? es : en;
+}
 #endif
 bool in_room(const rooms::Status& st) { return st.state == rooms::State::Joined || st.state == rooms::State::Moderator; }
 
@@ -4672,7 +4747,7 @@ MENU_ENTRY("system", 75, shortcut_row);
 // Heavenfall) moves the same menus with its own code, and android_main.cpp then keeps it off for the game.
 bool onescreen_code_mod() {
     for (const auto& m : g_mod_info)
-        if (m.on && m.code) return true;
+        if (m.on && m.code && !m.keeps_screens) return true;  // (keeps_screens.txt: mod_list.h)
     return false;
 }
 void onescreen_rows(std::vector<Row>& r, Draft& c) {
@@ -4720,8 +4795,13 @@ MENU_ENTRY("mods/cheats", 10, cheat_rows, reset_mods_cheats_10);
 
 // ---- System
 void rows_system_10(std::vector<Row>& r) {
-    add_choice(r, "language", "Language", s.draft.language, {tr("Phone's"), "English", "Español"}, [](int v) { s.draft.language = v; },
-               "Language");
+    std::vector<std::string> names = {tr("Phone's"), "English", "Español"};
+    std::vector<int> keys = {0, 1, 2};  // (LANGUAGE_KEYS' places: Korean and Japanese only where the font has their letters)
+    if (ui_hangul()) names.push_back("한국어"), keys.push_back(3);
+    if (ui_japanese()) names.push_back("日本語"), keys.push_back(4);
+    const auto at = std::find(keys.begin(), keys.end(), s.draft.language);
+    add_choice(r, "language", "Language", at == keys.end() ? 0 : static_cast<int>(at - keys.begin()), names,
+               [keys](int v) { s.draft.language = keys[v]; }, "Language");
 }
 void reset_system_10() { s.draft.language = defaults().language; }
 MENU_ENTRY("system", 10, rows_system_10, reset_system_10);
@@ -6096,21 +6176,30 @@ const Help HELP[] = {
 };
 std::string help_of(const char* key) {
     for (const Help& h : HELP)
-        if (!strcmp(key, h.key)) return spanish() ? h.es : h.en;
+        if (!strcmp(key, h.key)) {
+            if (const char* own = cjk_of(h.en)) return own;
+            return spanish() ? h.es : h.en;
+        }
     return "";
 }
 std::string help_text(const Row& r) {
 #ifndef __ANDROID__
     if (!r.help.empty() || r.key.empty()) return pc_words(r.help);
     for (const Help& h : HELP)
-        if (r.key == h.key) return pc_words(std::string(spanish() ? h.es : h.en));
+        if (r.key == h.key) {
+            if (const char* own = cjk_of(h.en)) return own;
+            return pc_words(std::string(spanish() ? h.es : h.en));
+        }
 #endif
     if (!r.help.empty() || r.key.empty()) return r.help;
     for (const Help& h : HELP)
-        if (r.key == h.key) return spanish() ? h.es : h.en;
+        if (r.key == h.key) {
+            if (const char* own = cjk_of(h.en)) return own;
+            return spanish() ? h.es : h.en;
+        }
     if (!r.key.compare(0, 5, "show_"))  // (a touch control without words of its own)
         return spanish() ? "Muestra este botón en la pantalla, o lo oculta. Se ubica con Personalizar controles y HUD."
-                         : "Shows this button on the screen, or hides it. Customize controls and HUD places it.";
+                         : cjk_en("Shows this button on the screen, or hides it. Customize controls and HUD places it.");
     return "";
 }
 
@@ -6464,10 +6553,10 @@ void help_keys(const std::vector<Row>& rows) {
 // in the letters' colour; a tap on it closes it
 void help_box(ImGuiWindow* w, const Row& r, float width) {
     const Look k = touch_look();
-    const std::string text = help_text(r);
     ImFont* font = ImGui::GetFont();
     float f = ImGui::GetFontSize(), size = std::floor(f * .84f), line = s.m.line, in = f * 1.1f;
     float wrap = width - in - f * .9f;
+    const std::string text = ja_lines(font, size, wrap, help_text(r));
     ImVec2 ts = font->CalcTextSizeA(size, FLT_MAX, wrap, text.c_str());
     ImVec2 p = ImGui::GetCursorScreenPos();
     ImRect box(ImVec2(p.x + f * .4f, p.y), ImVec2(p.x + width, p.y + ts.y + f * 1.0f));
@@ -6538,7 +6627,8 @@ void draw_rows(std::vector<Row>& rows, bool list = false) {
             float who_w = who.empty() ? 0 : fnt->CalcTextSizeA(size, FLT_MAX, 0, who.c_str()).x + size * .35f;
             if (r.sub) indent = font * 2.0f, size = std::floor(font * .82f);  // (an example under the note before it)
             float wrap = std::max(size * 4, width - indent - who_w - font * .4f);
-            float text_h = fnt->CalcTextSizeA(size, FLT_MAX, wrap, r.title.c_str()).y;
+            const std::string text = ja_lines(fnt, size, wrap, r.title);
+            float text_h = fnt->CalcTextSizeA(size, FLT_MAX, wrap, text.c_str()).y;
             float bar = r.progress >= 0 ? std::max(font * .55f, s.m.line * 4) : 0;  // (a progress bar under the text)
             float h = text_h + top * 2 + font * .15f + (bar ? bar + font * .45f : 0);
             ImGui::Dummy(ImVec2(width, h));
@@ -6563,7 +6653,7 @@ void draw_rows(std::vector<Row>& rows, bool list = false) {
             }
             if (!who.empty()) shadow_text(w->DrawList, fnt, size, ImVec2(p.x + indent, p.y + top), r.who_ink ? (ImU32)r.who_ink : k.glow, who.c_str());
             shadow_text(w->DrawList, fnt, size, ImVec2(p.x + indent + who_w, p.y + top), who.empty() && r.ink && !strip ? r.ink : k.ink,
-                        r.title.c_str(), wrap);
+                        text.c_str(), wrap);
             continue;
         }
         if (r.header) {  // (a section's title, a little apart from the rows above it, a rule after it)
@@ -6801,7 +6891,8 @@ void touch_picker(std::vector<Row>& options) {
         longest = std::max(longest, font->CalcTextSizeA(f, FLT_MAX, 0, o.title.c_str()).x + f * 3.4f + (o.remove ? forget_side() + f * .6f : 0));
     float w = std::clamp(longest + pad * 2, vp->WorkSize.x * .32f, vp->WorkSize.x * .62f);
     const float hsize = std::floor(f * .84f), hwrap = w - pad * 2 - f * 1.4f;
-    const float help_h = helping ? font->CalcTextSizeA(hsize, FLT_MAX, hwrap, s.dropdown.help.c_str()).y + f * 1.0f + spacing : 0;
+    const std::string help_lines = helping ? ja_lines(font, hsize, hwrap, s.dropdown.help) : std::string();
+    const float help_h = helping ? font->CalcTextSizeA(hsize, FLT_MAX, hwrap, help_lines.c_str()).y + f * 1.0f + spacing : 0;
     float h = std::min(band + line * 2 + pad * 2 + help_h + options.size() * (s.m.row + spacing) + pad + frame, vp->WorkSize.y * .86f);
     ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + (vp->WorkSize.x - w) * .5f, vp->WorkPos.y + (vp->WorkSize.y - h) * .5f),
                             ImGuiCond_Always);
@@ -6857,7 +6948,7 @@ void touch_picker(std::vector<Row>& options) {
         cl->AddRect(box.Min, box.Max, fade(k.edge, .9f), 0, std::max(1.f, line * .5f));
         cl->AddRectFilled(box.Min, ImVec2(box.Min.x + line * 1.2f, box.Max.y), k.rule);
         diamond(cl, ImVec2(box.Min.x + line * .6f, box.Min.y + f * .85f), f * .2f, k.glow);
-        cl->AddText(font, hsize, ImVec2(box.Min.x + f * .7f, box.Min.y + f * .5f), k.ink, s.dropdown.help.c_str(), nullptr, hwrap);
+        cl->AddText(font, hsize, ImVec2(box.Min.x + f * .7f, box.Min.y + f * .5f), k.ink, help_lines.c_str(), nullptr, hwrap);
     }
     draw_rows(options, true);
     ImGui::Dummy(ImVec2(1, pad));
@@ -7651,7 +7742,7 @@ void start() {  // (the saved options that act outside the menu: the FPS counter
 
 // A notice over the game: a small plate as the FPS counter's, in the middle at y, faded by a; at its left a diamond in
 // `mark` (0: the rule's colour), who said it in gold, the text in `ink` (0: the letters' colour). The y under it.
-float notice_plate(float y, float a, const std::string& who, const std::string& text, ImU32 mark, ImU32 ink) {
+float notice_plate(float y, float a, const std::string& who, const std::string& said, ImU32 mark, ImU32 ink) {
     ImGuiViewport* vp = ImGui::GetMainViewport();
     const Look k = touch_look();
     ImFont* font = ImGui::GetFont();
@@ -7660,6 +7751,7 @@ float notice_plate(float y, float a, const std::string& who, const std::string& 
     float pad = f * .45f, most = W * .44f;
     float who_w = who.empty() ? 0 : font->CalcTextSizeA(f, FLT_MAX, 0, who.c_str()).x + f * .35f;
     float wrap = most - pad * 2 - f - who_w;
+    const std::string text = ja_lines(font, f, wrap, said);
     ImVec2 ts = font->CalcTextSizeA(f, FLT_MAX, wrap, text.c_str());
     float w = ts.x + who_w + f + pad * 2, h = ts.y + pad * 2 + line * 1.7f * 2;
     ImVec2 p0(vp->Pos.x + (W - w) * .5f, y), p1(p0.x + w, y + h);
@@ -7713,7 +7805,7 @@ float app_notice(float y) {
         return y;
     }
     const float a = (float)std::clamp((kShown - shown) / kFade, 0.0, 1.0);
-    return notice_plate(y, a, "", spanish() ? g_notice_es : g_notice_en, theme().warn, 0);
+    return notice_plate(y, a, "", spanish() ? g_notice_es : cjk_en(g_notice_en), theme().warn, 0);
 }
 
 // The room's lines that came while the menu is closed, over the game for a few seconds: at the top, in the middle
@@ -7978,10 +8070,10 @@ float shader_plate(float y) {
             std::fprintf(stderr, "[Info] App: the shader plate: %u of %u built\n", p.done, p.total);
         }
         const unsigned pct = p.total ? p.done * 100u / p.total : 0u;
-        char text[200];
+        char text[320];
         std::snprintf(text, sizeof text,
                       spanish() ? "Armando shaders: %u de %u (%u %%). Los efectos pueden aparecer tarde hasta que terminen."
-                                : "Building shaders: %u of %u (%u%%). Effects may show late until they are done.",
+                                : cjk_en("Building shaders: %u of %u (%u%%). Effects may show late until they are done."),
                       p.done, p.total, pct);
         return notice_plate(y, (float)std::clamp((now - shown) / .3, 0.0, 1.0), "", text, 0, 0);
     }
@@ -7998,7 +8090,7 @@ float shader_plate(float y) {
         return y;
     }
     return notice_plate(y, (float)std::clamp((kDone - (now - done_at)) / .5, 0.0, 1.0), "",
-                        spanish() ? "Shaders armados." : "Shaders built.", 0, 0);
+                        spanish() ? "Shaders armados." : cjk_en("Shaders built."), 0, 0);
 }
 // PowerVR's last resort (perf_hint.c mem_watch, shared_screens.cpp: the process's map entries near the system's most, as
 // a BXM-8-256's driver made them until it closed, 4u-native #31): once the screens go to the app as pixels, the player is
@@ -8055,6 +8147,7 @@ bool settings_spanish() {
 
 void settings_panel(bool* open) {
     if (!g_started) start();
+    cjk_set(cjk_for(s.draft.language));  // (Korean, Japanese or neither for this frame's texts, locale_cjk.h)
     net_poll();  // (the room's events, open or not: the chat and the notices)
     chat_app_init();
     chat_app_frame();  // (the port's chat: its state; over the game its button and last lines, chat_app.cpp)

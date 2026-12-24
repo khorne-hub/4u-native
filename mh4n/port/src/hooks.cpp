@@ -1890,9 +1890,9 @@ void QuestPlaying(RCtx* ctx, RFunc original) {
 // quest is in the list, startQuest is put off a frame and the list released, so that the
 // game builds it again.
 GameAddr QUEST_HOLDER{0x00fbeffc};      // the object that holds the current quest
-constexpr u32 QUEST_TABLE = 0xe604;           // holder: u16 quest ids, 0-terminated
-constexpr u32 QUEST_LIST = 0xe608;            // holder: the resources found for them
-constexpr u32 QUEST_LIST_COUNT = 0xe610;
+GameOffset QUEST_TABLE{0xe604, 0xde04, 0xddfc};  // holder: u16 quest ids, 0-terminated (MH4G's 0x800 and 0x808 less)
+GameOffset QUEST_LIST{0xe608, 0xde08, 0xde00};   // holder: the resources found for them
+GameOffset QUEST_LIST_COUNT{0xe610, 0xde10, 0xde08};
 constexpr u32 RESOURCE_BUFFER = 0x64;         // resource: its file contents
 GameAddr QUEST_FLOW_PARAMS{0x00edbe90}; // [this]+0x9788: what 0x00b7c010 starts
 GameAddr QUEST_LIST_RELEASE{0x006bc838};
@@ -2015,9 +2015,9 @@ void StartQuest(RCtx* ctx, RFunc original) {
 // sets the status to 4. So the skip is offered while the status is 3 or 7, until 0x2f89 is
 // set (if it wasn't at the start), and for 25 seconds at most: quests that end at once (the
 // arena, training) leave the status as it was without a wait.
-constexpr u32 QUEST_STATUS = 0xad24;             // u8 in the quest holder
+GameOffset QUEST_STATUS{0xad24, 0xad23, 0xad22};  // u8 in the quest holder
 GameAddr GAME_CONTROL{0x00fb6b7c};         // sGameControl*
-constexpr u32 GAME_CONTROL_RETURN_DUE = 0x2f89;  // u8: the wait is over
+GameOffset GAME_CONTROL_RETURN_DUE{0x2f89, 0x2f89, 0x2ee5};  // u8: the wait is over
 constexpr double SKIP_MOST_SECONDS = 25.0;
 bool skip_complete = false;     // last frame: the quest complete
 double skip_since = 0;          // when it was
@@ -2630,7 +2630,7 @@ constexpr u32 VT_AINIT = 0x00e64d94, VT_AGAMESYS = 0x00e6c100, VT_ADEMO = 0x00e6
 GameAddr LOBBY{0x00edbe90};          // cLbMain*: the towns' controller (null in quests)
 GameAddr VT_CLBMAIN{0x00e6b544};
 constexpr u32 LOBBY_BUSY = 0x225;          // u8: 1 while a menu, a talk or the map has the buttons
-constexpr u32 LOBBY_PANEL = 0x172d5;       // u8: the touch screen's page (GameState::town_panel)
+GameOffset LOBBY_PANEL{0x172d5, 0x173e5, 0x172d5};  // u8: the touch screen's page (GameState::town_panel)
 GameAddr SPLAYER{0x00fb83e8};        // sPlayer*
 constexpr u32 SPLAYER_UNITS = 0xa98;       // uPlayer*[4], by player number
 constexpr u32 GAME_CONTROL_PLAYER = 0x2f;  // s8: this console's player number
@@ -3323,8 +3323,10 @@ constexpr s8 REWARDS_SEND_TO_BOX = 3;
 const GameAddr& REWARDS_HUNTERS = SPLAYER;     // sPlayer*: FN_REWARDS_HAS_HUNTER(it) is 0 when there is nobody to give items to
 GameAddr FN_REWARDS_HAS_HUNTER{0x00af7954};
 GameAddr ITEM_BOX_OWNER{0x00fcf7ec};           // the item box's owner*
-GameAddr FN_BOX_ROOM{0x00c1daa0};              // (box, box + 0x5c)
-GameAddr FN_BOX_FITS{0x00c20540};              // (box, item, box + 0x1ba, room): 0 it does not fit
+GameAddr FN_BOX_ROOM{0x00c1daa0};              // (box, box + BOX_DATA)
+GameAddr FN_BOX_FITS{0x00c20540};              // (box, item, box + BOX_ITEMS, room): 0 it does not fit
+GameOffset BOX_DATA{0x5c, 0x58, 0x58};         // the save's data (MH4G's 4 bytes before USA's: the same data)
+GameOffset BOX_ITEMS{0x1ba, 0x1b6, 0x1b6};     // the data's item box (its +0x15e)
 GameAddr FN_BOX_ADD{0x00c1ea00};               // (box, item, count, out*): what did not go in
 GameAddr ITEM_TABLE{0x00f029e4};               // 20 bytes an item; +2 bit 0x10: an item the screen handles itself
 GameAddr FN_REWARD_SPECIAL{0x00abfbe8};        // (screen, slot*)
@@ -3332,8 +3334,9 @@ GameAddr FN_REWARD_TAKEN{0x00ab8b9c};          // (screen, item)
 GameAddr FN_REWARDS_EMPTY{0x00ab4b10};         // (screen, 0 main / 1 second): 1 the list is empty
 constexpr u32 SOUND_REWARD_SENT = 0x1f;
 // (the Palico's lists, in the quest's holder: QUEST_HOLDER)
-constexpr u32 PALICO_ITEMS = 0xe2e6, PALICO_ITEMS_SLOTS = 8;            // state 3, "Palico Items"
-constexpr u32 PALICO_SECOND = 0xe386, PALICO_SECOND_SLOTS = 32;         // state 4
+GameOffset PALICO_ITEMS{0xe2e6, 0xdae6, 0xdade};                        // state 3, "Palico Items"
+GameOffset PALICO_SECOND{0xe386, 0xdb86, 0xdb7e};                       // state 4
+constexpr u32 PALICO_ITEMS_SLOTS = 8, PALICO_SECOND_SLOTS = 32;
 u32 rewards_sent_screen = 0;  // the screen whose Send to Item Box was handled (0: none since it was left)
 
 /// A list's step for every slot (Send to Item Box), with the game's own calls in the game's order: `taken` calls
@@ -3350,9 +3353,9 @@ void SendListToBox(RCtx* ctx, u32 screen, u32 list, u32 slots, bool taken, int& 
         if (item == 0) {
             continue;
         }
-        const u32 room = CallGame(ctx, FN_BOX_ROOM, {rd32(ctx, ITEM_BOX_OWNER), rd32(ctx, ITEM_BOX_OWNER) + 0x5c});
+        const u32 room = CallGame(ctx, FN_BOX_ROOM, {rd32(ctx, ITEM_BOX_OWNER), rd32(ctx, ITEM_BOX_OWNER) + BOX_DATA});
         const u32 box = rd32(ctx, ITEM_BOX_OWNER);
-        const u32 fits = CallGame(ctx, FN_BOX_FITS, {box, item, box + 0x1ba, room});
+        const u32 fits = CallGame(ctx, FN_BOX_FITS, {box, item, box + BOX_ITEMS, room});
         if (rd8(ctx, ITEM_TABLE + 20u * item + 2) & 0x10) {
             CallGame(ctx, FN_REWARD_SPECIAL, {screen, slot});
             ++special;
@@ -3458,8 +3461,9 @@ void QolRewardsSendAll(RCtx* ctx) {
 // step takes the next press. What is taken, the pouch's room, each item's limit, the requests and the host's answers
 // online, and the waits for the opening and for the host, stay the game's. Memory only (the code library's id doesn't
 // change): the game's addresses here are QUEST_HUD and QUEST_HOLDER. supply_box_wait = on (tests) leaves the flight.
-constexpr u32 SUPPLY_SLOTS = 0xdf66, SUPPLY_SLOT_COUNT = 40;  // holder: {u16 item, s16 count}
-constexpr u32 SUPPLY_FLIGHT = 0xe014;                          // holder: f32, the item's flight to the pouch (1/60 s)
+GameOffset SUPPLY_SLOTS{0xdf66, 0xd766, 0xd75e};               // holder: {u16 item, s16 count}
+constexpr u32 SUPPLY_SLOT_COUNT = 40;
+GameOffset SUPPLY_FLIGHT{0xe014, 0xd814, 0xd80c};              // holder: f32, the item's flight to the pouch (1/60 s)
 constexpr float SUPPLY_FLIGHT_START = 30.0f;                    // (what 0x0069f47c and 0x006ad51c set)
 constexpr float SUPPLY_FLIGHT_LAST = 1.0f / 1024;
 constexpr u32 HUD_BOX_OPEN = 0x1be;                             // u8: the quest HUD runs the box's update

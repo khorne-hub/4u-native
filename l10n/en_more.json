@@ -1,0 +1,298 @@
+[
+{
+"en": "3DS (1x)",
+"es": "3DS (1x)",
+"kind": "pair",
+"where": "settings_locale.h:122",
+"key": "",
+"id": 1457
+},
+{
+"en": "Lobby",
+"es": "Lobby",
+"kind": "pair",
+"where": "settings_locale.h:392",
+"key": "",
+"id": 1458
+},
+{
+"en": "Custom...",
+"es": "Otro...",
+"kind": "pair",
+"where": "settings_locale.h:395",
+"key": "",
+"id": 1459
+},
+{
+"en": "Searching...",
+"es": "Buscando...",
+"kind": "pair",
+"where": "settings_locale.h:407",
+"key": "",
+"id": 1460
+},
+{
+"en": "Asking...",
+"es": "Preguntando...",
+"kind": "pair",
+"where": "settings_locale.h:410",
+"key": "",
+"id": 1461
+},
+{
+"en": "Connecting...",
+"es": "Conectando...",
+"kind": "pair",
+"where": "settings_locale.h:423",
+"key": "",
+"id": 1462
+},
+{
+"en": "Cursor",
+"es": "Cursor",
+"kind": "pair",
+"where": "settings_locale.h:447",
+"key": "",
+"id": 1463
+},
+{
+"en": "Driver",
+"es": "Driver",
+"kind": "pair",
+"where": "settings_locale.h:450",
+"key": "",
+"id": 1464
+},
+{
+"en": "Starting...",
+"es": "Iniciando...",
+"kind": "pair",
+"where": "settings_locale.h:453",
+"key": "",
+"id": 1465
+},
+{
+"en": "Checking...",
+"es": "Comprobando...",
+"kind": "pair",
+"where": "settings_locale.h:478",
+"key": "",
+"id": 1466
+},
+{
+"en": "by",
+"es": "por",
+"kind": "pair",
+"where": "settings_locale.h:574",
+"key": "",
+"id": 1467
+},
+{
+"en": "fits",
+"es": "cabe",
+"kind": "pair",
+"where": "settings_locale.h:861",
+"key": "",
+"id": 1468
+},
+{
+"en": "Hubs",
+"es": "Hubs",
+"kind": "pair",
+"where": "settings_panel.cpp:2972",
+"key": "",
+"id": 1469
+},
+{
+"en": "Listing...",
+"es": "Listando...",
+"kind": "pair",
+"where": "settings_panel.cpp:3094",
+"key": "",
+"id": 1470
+},
+{
+"en": "Normal",
+"es": "Normal",
+"kind": "pair",
+"where": "settings_panel.cpp:4080",
+"key": "",
+"id": 1471
+},
+{
+"en": "Gamma",
+"es": "Gamma",
+"kind": "same",
+"where": "settings_panel.cpp:4306",
+"key": "",
+"id": 1472
+},
+{
+"en": "Preset %d",
+"es": "Preset %d",
+"kind": "pair",
+"where": "settings_panel.cpp:4320",
+"key": "",
+"id": 1473
+},
+{
+"en": "friend",
+"es": "amigo",
+"kind": "pair",
+"where": "settings_chat.inc:62",
+"key": "",
+"id": 1474
+},
+{
+"en": "online",
+"es": "en línea",
+"kind": "pair",
+"where": "settings_chat.inc:163",
+"key": "",
+"id": 1475
+},
+{
+"en": "offline",
+"es": "desconectado",
+"kind": "pair",
+"where": "settings_chat.inc:625",
+"key": "",
+"id": 1476
+},
+{
+"en": "blocked",
+"es": "bloqueado",
+"kind": "pair",
+"where": "settings_chat.inc:675",
+"key": "",
+"id": 1477
+},
+{
+"en": "muted",
+"es": "silenciado",
+"kind": "pair",
+"where": "settings_chat.inc:675",
+"key": "",
+"id": 1478
+},
+{
+"en": "unread",
+"es": "sin leer",
+"kind": "pair",
+"where": "settings_chat.inc:694",
+"key": "",
+"id": 1479
+},
+{
+"en": "requests",
+"es": "solicitudes",
+"kind": "pair",
+"where": "settings_chat.inc:705",
+"key": "",
+"id": 1480
+},
+{
+"en": "VSync",
+"es": "VSync",
+"kind": "pair",
+"where": "pc/settings_pc.inc:74",
+"key": "",
+"id": 1481
+},
+{
+"en": "GPU",
+"es": "GPU",
+"kind": "pair",
+"where": "pc/settings_pc.inc:228",
+"key": "",
+"id": 1482
+},
+{
+"en": "Discord Rich Presence",
+"es": "Discord Rich Presence",
+"kind": "same",
+"where": "pc/settings_pc_net.inc:40",
+"key": "",
+"id": 1483
+},
+{
+"en": "%.1f MB",
+"es": "",
+"kind": "one",
+"where": "pc/settings_pc_update.inc:9",
+"key": "",
+"id": 1484
+},
+{
+"en": "Global",
+"es": "Global",
+"kind": "pair",
+"where": "chat/chat_text.cpp:96",
+"key": "",
+"id": 1485
+},
+{
+"en": "General",
+"es": "General",
+"kind": "pair",
+"where": "chat/chat_text.cpp:97",
+"key": "",
+"id": 1486
+},
+{
+"en": "Turns every colour of the game's picture round the colour wheel, in degrees. 0: the game's own colours.",
+"es": "",
+"kind": "help",
+"where": "settings_panel.cpp:4383",
+"key": "",
+"id": 1487
+},
+{
+"en": "Item shortcut 1",
+"es": "",
+"kind": "one",
+"where": "settings_panel.cpp:5452",
+"key": "",
+"id": 1488
+},
+{
+"en": "Item shortcut 3",
+"es": "",
+"kind": "one",
+"where": "settings_panel.cpp:5452",
+"key": "",
+"id": 1489
+},
+{
+"en": "Your controller",
+"es": "",
+"kind": "part",
+"where": "controls.cpp:283",
+"key": "",
+"id": 1490
+},
+{
+"en": " sends a keyboard's keys: it is in its keyboard mode, and the game reads only some of its buttons. Switch it to its controller (Android) mode, often a button held with another (see its manual), or bind its keys in Controls, Keyboard and mouse, Keybinds.",
+"es": "",
+"kind": "part",
+"where": "controls.cpp:284",
+"key": "",
+"id": 1491
+},
+{
+"en": "A controller",
+"es": "",
+"kind": "part",
+"where": "controls.cpp:417",
+"key": "",
+"id": 1492
+},
+{
+"en": ": to use it, map it in the settings: Controls, Controller, Map a controller.",
+"es": "",
+"kind": "part",
+"where": "controls.cpp:418",
+"key": "",
+"id": 1493
+}
+]
